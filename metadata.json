@@ -1,0 +1,6 @@
+{
+  "name": "PSM — Mir Sher Muhammad Khan Talpur Public School",
+  "description": "Official website for Mir Sher Muhammad Khan Talpur Public School, Mirpurkhas — advancing education, character development, and innovation since 1980.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

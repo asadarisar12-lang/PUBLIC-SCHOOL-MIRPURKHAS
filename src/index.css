@@ -1,0 +1,894 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #0F294A;
+  --color-on-primary: #FFFFFF;
+  --color-accent: #0E7C47;
+  --color-on-accent: #FFFFFF;
+  --color-surface: #F6F7F9;
+  --color-on-surface: #121821;
+  --color-surface-container: #FFFFFF;
+  --color-on-surface-container: #121821;
+  --color-surface-variant: #E8ECF2;
+  --color-on-surface-variant: #44474E;
+  --color-outline: #D4D9E2;
+  --color-outline-strong: #0F294A;
+  --color-tile-navy: #0F294A;
+  --color-tile-gold: #0E7C47;
+  --color-tile-slate: #30476A;
+  --color-tile-ice: #D5E3FF;
+
+  --font-display: "Archivo", sans-serif;
+  --font-headline: "Archivo", sans-serif;
+  --font-title: "Archivo", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --font-label: "Inter", sans-serif;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 48px;
+  --spacing-page-margin: 32px;
+
+  --radius-sm: 6px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+}
+
+:root {
+  --psm-navy: #0F294A;
+  --psm-navy-deep: #091A32;
+  --psm-navy-mid: #163B6B;
+  --psm-royal: #1D4ED8;
+  --psm-emerald: #0E7C47;
+  --psm-surface: #F6F7F9;
+  --psm-card: #FFFFFF;
+  --psm-outline: #D4D9E2;
+  --psm-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --psm-duration-ui: 260ms;
+  --psm-duration-reveal: 520ms;
+  --psm-duration-zoom: 500ms;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Text utility classes mapped from Stitch design tokens */
+.text-display-xl-mobile {
+  font-size: 32px;
+  line-height: 1;
+  letter-spacing: -0.6px;
+  font-weight: 900;
+}
+
+.text-headline-lg {
+  font-size: 40px;
+  line-height: 1.05;
+  letter-spacing: -0.8px;
+  font-weight: 800;
+}
+
+.text-headline-lg-mobile {
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.4px;
+  font-weight: 800;
+}
+
+.text-title-md {
+  font-size: 15px;
+  line-height: 1.15;
+  letter-spacing: 0.2px;
+  font-weight: 800;
+}
+
+.text-body-lg {
+  font-size: 16px;
+  line-height: 1.55;
+  letter-spacing: -0.1px;
+  font-weight: 400;
+}
+
+.text-body-md {
+  font-size: 13px;
+  line-height: 1.45;
+  letter-spacing: 0px;
+  font-weight: 400;
+}
+
+.text-label-lg {
+  font-size: 14px;
+  line-height: 1.2;
+  letter-spacing: 0.1px;
+  font-weight: 600;
+}
+
+.text-label-sm {
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 1.1px;
+  font-weight: 600;
+}
+
+/* Scroll Progress */
+#psm-scroll-progress {
+  transform-origin: left center;
+  transition: transform 80ms linear;
+}
+
+/* Unified Entrance Keyframes */
+@keyframes psmRevealUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes psmPhotoFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes psmLineGrow {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.hero-entrance,
+.gallery-entrance,
+.about-reveal-1,
+.acad-reveal-1,
+.sl-reveal-1,
+.xcub-reveal-1 {
+  animation: psmRevealUp var(--psm-duration-reveal) var(--psm-ease) 40ms both;
+}
+
+.about-reveal-2,
+.acad-reveal-2,
+.sl-reveal-2,
+.xcub-reveal-2 {
+  animation: psmRevealUp var(--psm-duration-reveal) var(--psm-ease) 100ms both;
+}
+
+.about-reveal-3,
+.acad-reveal-3,
+.sl-reveal-3,
+.xcub-reveal-3 {
+  animation: psmRevealUp var(--psm-duration-reveal) var(--psm-ease) 160ms both;
+}
+
+.photo-stagger-main {
+  animation: psmPhotoFloat var(--psm-duration-reveal) var(--psm-ease) 40ms both;
+}
+
+.photo-stagger-sub1 {
+  animation: psmPhotoFloat var(--psm-duration-reveal) var(--psm-ease) 110ms both;
+}
+
+.photo-stagger-sub2 {
+  animation: psmPhotoFloat var(--psm-duration-reveal) var(--psm-ease) 170ms both;
+}
+
+.acad-progress-line,
+.xcub-process-line {
+  transform-origin: left center;
+  animation: psmLineGrow 850ms var(--psm-ease) 150ms both;
+}
+
+/* Homepage 3-Column Vertical Marquee */
+@keyframes marqueeDown {
+  0% {
+    transform: translate3d(0, -50%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes marqueeUp {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+.mosaic-track-down {
+  height: max-content;
+  animation: marqueeDown 14.6s linear infinite;
+  will-change: transform;
+}
+
+.mosaic-track-up {
+  height: max-content;
+  animation: marqueeUp 14.6s linear infinite;
+  will-change: transform;
+}
+
+.mosaic-mask {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 7%, #000 93%, transparent 100%);
+}
+
+/* PSM 3D Crest Opening Overlay */
+@keyframes psmIntroSpin {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) rotateY(-90deg) scale(0.75);
+  }
+  40% {
+    opacity: 1;
+    transform: perspective(900px) rotateY(180deg) scale(1);
+  }
+  75% {
+    opacity: 1;
+    transform: perspective(900px) rotateY(360deg) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(900px) rotateY(360deg) scale(1.35);
+  }
+}
+
+@keyframes psmIntroCurtain {
+  0%,
+  75% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.psm-intro-overlay {
+  animation: psmIntroCurtain 1.35s var(--psm-ease) forwards;
+  pointer-events: none;
+}
+
+.psm-intro-crest {
+  animation: psmIntroSpin 1.35s var(--psm-ease) forwards;
+}
+
+/* Admissions Announcement Modal */
+@keyframes admOverlayIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes admCardIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.adm-overlay-open {
+  animation: admOverlayIn 420ms var(--psm-ease) both;
+}
+
+.adm-card-open {
+  animation: admCardIn 460ms var(--psm-ease) both;
+}
+
+.adm-stagger-1 {
+  animation: psmRevealUp 420ms var(--psm-ease) 50ms both;
+}
+
+.adm-stagger-2 {
+  animation: psmRevealUp 420ms var(--psm-ease) 100ms both;
+}
+
+.adm-stagger-3 {
+  animation: psmRevealUp 420ms var(--psm-ease) 150ms both;
+}
+
+.adm-stagger-4 {
+  animation: psmRevealUp 420ms var(--psm-ease) 200ms both;
+}
+
+.adm-stagger-5 {
+  animation: psmRevealUp 420ms var(--psm-ease) 250ms both;
+}
+
+.adm-stagger-6 {
+  animation: psmRevealUp 440ms var(--psm-ease) 310ms both;
+}
+
+@keyframes admOverlayOut {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes admCardOut {
+  0% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.95) translateY(12px);
+  }
+}
+
+.adm-overlay-close {
+  animation: admOverlayOut 240ms ease-out forwards;
+}
+
+.adm-card-close {
+  animation: admCardOut 240ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@keyframes admStepIn {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.adm-step-in {
+  animation: admStepIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes admBarShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.adm-bar-shimmer {
+  background: linear-gradient(90deg, #0F294A 0%, #1D4ED8 35%, #0E7C47 65%, #0F294A 100%);
+  background-size: 200% 100%;
+  animation: admBarShimmer 5s linear infinite;
+}
+
+/* Footer Ambient Navy Glow & Link Underline */
+@keyframes psmNavyGlow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.08);
+    opacity: 0.8;
+  }
+}
+
+@keyframes psmNavyGlowSecondary {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.38;
+  }
+  50% {
+    transform: translate3d(-14px, 16px, 0) scale(1.1);
+    opacity: 0.62;
+  }
+}
+
+.psm-glow-primary {
+  animation: psmNavyGlow 9s ease-in-out infinite;
+}
+
+.psm-glow-secondary {
+  animation: psmNavyGlowSecondary 11s ease-in-out infinite;
+}
+
+.footer-nav-link {
+  position: relative;
+  display: inline-block;
+}
+
+.footer-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform var(--psm-duration-ui) var(--psm-ease);
+}
+
+.footer-nav-link:hover::after,
+.footer-nav-link:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+/* Smooth Hover Lift, Image Zoom & Subtle Floating Accent */
+.psm-card-lift {
+  transition:
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.psm-card-lift:hover {
+  transform: translate3d(0, -4px, 0);
+  box-shadow: 0 18px 40px -16px rgba(15, 41, 74, 0.16);
+}
+
+.psm-img-zoom img {
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.psm-img-zoom:hover img {
+  transform: scale(1.045);
+}
+
+@keyframes psmSoftFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.psm-soft-float {
+  animation: psmSoftFloat 5.4s ease-in-out infinite;
+}
+
+@keyframes psmShimmerSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.psm-cta-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.psm-cta-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.22),
+    transparent
+  );
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.psm-cta-shine:hover::after {
+  animation: psmShimmerSlide 750ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes psmPageEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.psm-page-enter {
+  animation: psmPageEnter 440ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes psmHeartbeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.16);
+  }
+  28% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.12);
+  }
+  56% {
+    transform: scale(1);
+  }
+}
+
+.psm-heartbeat {
+  animation: psmHeartbeat 2.4s ease-in-out infinite;
+}
+
+@keyframes psmJourneyFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.psm-journey-flow {
+  background: linear-gradient(
+    90deg,
+    rgba(29, 78, 216, 0.15) 0%,
+    #1D4ED8 25%,
+    #0E7C47 50%,
+    #1D4ED8 75%,
+    rgba(29, 78, 216, 0.15) 100%
+  );
+  background-size: 200% 100%;
+  animation: psmJourneyFlow 4.2s linear infinite;
+}
+
+@keyframes psmNodePulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(29, 78, 216, 0.42);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(29, 78, 216, 0);
+  }
+}
+
+.psm-node-pulse {
+  animation: psmNodePulse 2.6s ease-in-out infinite;
+}
+
+@keyframes psmAwardFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0) rotate(4deg);
+  }
+}
+
+.psm-award-float {
+  animation: psmAwardFloat 4.2s ease-in-out infinite;
+}
+
+@keyframes psmSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.psm-faculty-ring {
+  animation: psmSpinSlow 7s linear infinite;
+}
+
+@keyframes psmFacultyCardIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.965);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.psm-faculty-card-in {
+  animation: psmFacultyCardIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* iOS / iPhone-style Fluid Spring Animations for Navigation */
+@keyframes iosPopoverIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.92);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, 1px, 0) scale(1.012);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes iosPopoverOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(0.94);
+  }
+}
+
+.ios-popover-in {
+  transform-origin: top left;
+  animation: iosPopoverIn 360ms cubic-bezier(0.22, 1.12, 0.36, 1) both;
+}
+
+.ios-popover-out {
+  transform-origin: top left;
+  animation: iosPopoverOut 200ms cubic-bezier(0.32, 0, 0.67, 0) forwards;
+}
+
+@keyframes iosDrawerIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes iosDrawerOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.96);
+  }
+}
+
+.ios-drawer-in {
+  transform-origin: top center;
+  animation: iosDrawerIn 380ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.ios-drawer-out {
+  transform-origin: top center;
+  animation: iosDrawerOut 220ms cubic-bezier(0.32, 0, 0.67, 0) forwards;
+}
+
+@keyframes iosItemSlideIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-6px, 6px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.ios-item-in {
+  animation: iosItemSlideIn 340ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.ios-nav-bar {
+  transition:
+    transform 460ms cubic-bezier(0.32, 0.72, 0, 1),
+    padding 420ms cubic-bezier(0.32, 0.72, 0, 1),
+    border-radius 460ms cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 360ms ease,
+    box-shadow 460ms cubic-bezier(0.32, 0.72, 0, 1),
+    border-color 360ms ease;
+}
+
+.ios-spring-pill {
+  transition:
+    transform 460ms cubic-bezier(0.22, 1.18, 0.36, 1),
+    width 460ms cubic-bezier(0.22, 1.18, 0.36, 1),
+    opacity 220ms ease;
+  will-change: transform, width;
+}
+
+.ios-tap {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1.28, 0.36, 1),
+    background-color 220ms ease,
+    color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 260ms ease;
+}
+
+.ios-tap:active {
+  transform: scale(0.93);
+}
+
+/* Live Notice Board Ticker & Beacon Animations */
+@keyframes psmNoticeTicker {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.psm-notice-ticker {
+  display: flex;
+  width: max-content;
+  animation: psmNoticeTicker 34s linear infinite;
+  will-change: transform;
+}
+
+.psm-notice-ticker-wrap:hover .psm-notice-ticker,
+.psm-notice-ticker-wrap:focus-within .psm-notice-ticker {
+  animation-play-state: paused;
+}
+
+.psm-notice-ticker-paused {
+  animation-play-state: paused !important;
+}
+
+@keyframes psmLivePing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+.psm-live-ping {
+  animation: psmLivePing 1.9s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes psmNoticePinPulse {
+  0%,
+  100% {
+    transform: rotate(-12deg) scale(1);
+  }
+  50% {
+    transform: rotate(0deg) scale(1.12);
+  }
+}
+
+.psm-pin-pulse {
+  animation: psmNoticePinPulse 3s ease-in-out infinite;
+}
+
+@keyframes psmSpotlightIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.psm-spotlight-in {
+  animation: psmSpotlightIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.psm-notice-card {
+  position: relative;
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms ease;
+}
+
+.psm-notice-card:hover {
+  transform: translate3d(0, -2px, 0);
+  box-shadow: 0 14px 30px -18px rgba(15, 41, 74, 0.18);
+}
+
+/* Custom subtle scrollbar hiding for horizontal directories */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .psm-intro-overlay,
+  .psm-intro-crest,
+  .hero-entrance,
+  .gallery-entrance,
+  .about-reveal-1,
+  .about-reveal-2,
+  .about-reveal-3,
+  .photo-stagger-main,
+  .photo-stagger-sub1,
+  .photo-stagger-sub2,
+  .acad-reveal-1,
+  .acad-reveal-2,
+  .acad-reveal-3,
+  .acad-progress-line,
+  .sl-reveal-1,
+  .sl-reveal-2,
+  .sl-reveal-3,
+  .xcub-reveal-1,
+  .xcub-reveal-2,
+  .xcub-reveal-3,
+  .xcub-process-line,
+  .adm-overlay-open,
+  .adm-overlay-close,
+  .adm-card-open,
+  .adm-card-close,
+  .adm-step-in,
+  .adm-bar-shimmer,
+  .adm-stagger-1,
+  .adm-stagger-2,
+  .adm-stagger-3,
+  .adm-stagger-4,
+  .adm-stagger-5,
+  .adm-stagger-6,
+  .ios-popover-in,
+  .ios-popover-out,
+  .ios-drawer-in,
+  .ios-drawer-out,
+  .ios-item-in,
+  .psm-glow-primary,
+  .psm-glow-secondary,
+  .psm-notice-ticker,
+  .psm-live-ping,
+  .psm-pin-pulse,
+  .psm-spotlight-in,
+  .psm-faculty-card-in {
+    animation: none !important;
+  }
+  .footer-nav-link::after,
+  .ios-spring-pill,
+  .ios-nav-bar,
+  .ios-tap,
+  .psm-notice-card {
+    transition: none !important;
+  }
+}
