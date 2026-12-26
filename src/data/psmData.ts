@@ -2,25 +2,38 @@ import hostelCampusImg from '../assets/images/psm_hostel_campus_1798127770180.jp
 import libraryStudyImg from '../assets/images/psm_sindh_library_1798127785172.jpg';
 import roboticsLabImg from '../assets/images/psm_sindh_robotics_lab_1798127785438.jpg';
 import sportsGroundImg from '../assets/images/psm_sports_ground_1798127786915.jpg';
+import studentCouncilImg from '../assets/images/psm_student_council_1798202527294.jpg';
+import educationalTourImg from '../assets/images/psm_educational_tour_1798202526193.jpg';
+import olympiadCompetitionImg from '../assets/images/psm_olympiad_competition_1798202526946.jpg';
+import annualEventsImg from '../assets/images/psm_annual_events_cropped.jpg';
+import healthWellbeingImg from '../assets/images/psm_health_wellbeing_1798202528642.jpg';
+import schoolHousesImg from '../assets/images/psm_school_houses_1798202527776.jpg';
+import psmSchoolCrestImg from '../assets/images/psm_official_logo.png';
 
 export const PSM_CAMPUS_PHOTOS = {
   hostel: hostelCampusImg,
   library: libraryStudyImg,
   roboticsLab: roboticsLabImg,
   sportsGround: sportsGroundImg,
+  studentCouncil: studentCouncilImg,
+  educationalTour: educationalTourImg,
+  olympiad: olympiadCompetitionImg,
+  annualEvents: annualEventsImg,
+  healthWellbeing: healthWellbeingImg,
+  schoolHouses: schoolHousesImg,
 } as const;
 
 export const PSM_IMAGES = {
-  logo: 'https://lh3.googleusercontent.com/aida/ALJJyrAkY3mhzV2qOFMWpMzAhAfFnEdAM9z-Xoms7zXgF3N6usQbFmFkZGy3d_G2uTqr3bIkZLmjgbOW_NGlegXLqEY0EBCMQLdV7GtVypj2igTHccZst5-YjKrQuplSZds4DUHg8kS2oETo70_LGwns1aLZ1Q4Rr4P1Izk9fFZiMcjEbE3z1o7A98MLT8feapALlhE7wIV6l5z696CkTX3_mvyOcrgNMkaRhq7gLsr5nzavpIFKBJJOzzcAyAxC',
-  maingate: 'https://lh3.googleusercontent.com/aida/ALJJyrDovcJ4uSAQsxmHUDqaM4r5LIhYtzRz-538O1NV3DkDb602QMa4jGOUJ3FjXHelTBfu-h5XXTrlc4X2_GxwOqoG5yMqH7GJRu4aYcvCIv_SmunRKa85PlJurkFA1KRfQR4Fz-C-omObXOpgpUAiU7OoZNclh5rEoeH6nNmQZECS1mswPndaPOYRdrJ4SqLkQQ-JsQ_nUrSh8YRoTdsThmkoJAK2_KFf0Dmtyn5PF-mQQWp2FsfYmG8GJMKl',
-  incubation: 'https://lh3.googleusercontent.com/aida/ALJJyrAU2KV2TMi50mvVys9pzWJ6kajFIXMInkzLZAt8WwBca9QW2tnS1o4w4lqzuix9duL_v4IjcOoJ86sz94J2tjUDc2r-yDqcwbJBzevkM9mAFM132JTn2NsQhRGAdt4WAC1_wN9tL9YvcsfKDaL4_jgOTLabf3NngMeFkHTbAXWIG2u0otWasOa2DVugcr3px5QrVYb_18ohVNk-AfZdL0Abo0BIjbCXMcvJ68CGRhDpTDZm2nendfpKa4NiEPQ',
-  academic1: 'https://lh3.googleusercontent.com/aida/ALJJyrCwTW__EGLOhTieCugfWSyS8hYb3Q4JhY0UrOXVcSe79mhKQFgNkP6ORCRDTfq7KHE_TyCIzLd3qb_52fXucZ-lVDiCduQ6rN51h0iT6XC-CuhDwStsRB_F7Fdz17QQ8ao-VdMFipnfEZfPnklHRMXUZpsgbhJ_wDELY3nvRtzmQsi9_I-2n6OzfUFKpZnJ7CiMhX4tIIhVWDy7UwFErUIvQ7ys2GcSlab0YfF4FTUMepS1UgDQ6vH1mccBQQ',
-  visit: 'https://lh3.googleusercontent.com/aida/ALJJyrCjErVQlHclb13QL90vC4rJEpS1wB9WgVkOdey2_XOCbTfLMoXr1A7enbhfewsnXqoi-fEIqT-oFhAiZxU85sg963_fcHQZD8_9Kkv30QGXFAO2dQa4VZoWeUp9phXlTmkh8WylHFWXpbre5ZPATrbQJoZyEJOgOf-5e9-ODu62714c5aPHOoNSnoVev2gLysinaxsPepUX-6lxwmlwL9J-eug6sYt3NJ3sBQg8_3xxr5yPQW985Fdp',
-  huawei: 'https://lh3.googleusercontent.com/aida/ALJJyrCuOHHtY4LbeYbEnanc1c7k1Wq5lsh5Y4pd1ARx3pi6zMtsqMYuSaaXIRph1wqoj2h1LFMXXI-TpwV4Xqi01Of5Yt8eyl22MSjfGWBUSeOgOKL3eFXbCy79cNmhYLfVXOYdFczge2ozChT-mmf-pvyaRxAL3u3SLCaNC6w7mpOVAFIquYQMeHTanzrtILhdG9nNRUNOtp9PU-R7rckxUhY-ibhF9CWhjDkd4poMmZgqMbYlffxuwqGtJw',
-  academic2: 'https://lh3.googleusercontent.com/aida/ALJJyrBRmPEgu_jQVG5AwHsMPQiCHU0jvNX4bHu1Mc9vEG7Xn852G3nLy1i_SrEU6Ico8S0XQSss793HQ27-7kHGnoAEqqJzjgtbjfI7FxqD_m87gF2cCfnXCD5RxD_A1q5xj5N2ovDQiBK80q9gl7qKq14nXq8ZU1xwPH-DZLS5WoJFvpLSakvsRxTK3LuGJO0j4vx8GFwyUWH9so_sS6nnmCLBbS7SqI1o03svaixAIVAO0gE4_aNd1ZciBbjZ3Q',
-  admissions: 'https://lh3.googleusercontent.com/aida/ALJJyrAiEnK2yCwq_V20oBC9fk9xTpuQVIToL_K_gR6S3ZVdjLDcsSKUg0QOB1_HP1-WTh1BLrCs2dXt23OkVWPHtW5CaCjt3cEt9yyCjFvmKS_JmJ9Knj4RUaSJk4cGpKhrtB-B9-y7kCMqbWWUID60EdLV7VtQ4GQvm9_sw75rr-oOaR7vosbCJrUHkZztyTZXE67rSdntxx2YXYpbxWfJlvSvZwRrHHRF4T-SuFuTMnv-v4wU7GcPC4HWoZzxvBM',
-  schoolActivity: 'https://lh3.googleusercontent.com/aida/ALJJyrBQ01b0I5rrc6vnzbYxdS9QJNylAUmhYvMZVXIW07qztskG7_1Dotbrl9AIXdMCCDS2n9Caw4N0y5UeI_XuwIUuLtpRfUyYCMG5Y1F71V9xlRovyqNesOnPfcNH6JuY5iV6T3sN-pNFwccB37dGyUEBS2pYT7dIky37hlizLO5EjzTt4PT5GXrYNNUTm1xTDt3etwIlyC6wR8Z8qVCTZbvMXL1ljWf2AgytBPnJfS3PoDoQawojMnuj6PaFP4M',
-  studentsCampus: 'https://lh3.googleusercontent.com/aida/ALJJyrBA5QWTkAYpjuL9Q1rCu7Nk04cYmyYC0XdLpboXPEbIWwQHH615H_jCIXmjHbiIXXBlBD3_u7CJ_JAPYOmeyzGF8lhWIeTTD7pNq3hy37EN5eDLFRsI-H4gXU9MNwn35SIlpAPoAZHK99hNyyjuVXh6PngWvKuAvaHJwI3EvaMZ_1Ps-HkkocNW9Mn46IQRiThOuMt_ofaHZcwPmfgF093Cm3l7DVq1BDjH47_J1vEYXHuD6asVHzlr3bYAlPY',
+  logo: psmSchoolCrestImg,
+  maingate: schoolHousesImg,
+  incubation: studentCouncilImg,
+  academic1: schoolHousesImg,
+  visit: annualEventsImg,
+  huawei: olympiadCompetitionImg,
+  academic2: educationalTourImg,
+  admissions: hostelCampusImg,
+  schoolActivity: schoolHousesImg,
+  studentsCampus: healthWellbeingImg,
 } as const;
 
 export interface AdmissionsConfig {
@@ -349,7 +362,7 @@ export const SL_CATEGORIES: StudentLifeCategory[] = [
     id: 'student-council',
     title: 'Student Council',
     desc: 'Head Boy, Head Girl, and class leadership structure.',
-    img: PSM_IMAGES.schoolActivity,
+    img: PSM_CAMPUS_PHOTOS.studentCouncil,
     span: 'lg:col-span-4',
     h: 'h-44',
   },
@@ -373,7 +386,7 @@ export const SL_CATEGORIES: StudentLifeCategory[] = [
     id: 'educational-tours',
     title: 'Educational Tours',
     desc: 'Guided study visits and chronological tour archives.',
-    img: PSM_IMAGES.academic2,
+    img: PSM_CAMPUS_PHOTOS.educationalTour,
     span: 'lg:col-span-3',
     h: 'h-40',
   },
@@ -381,7 +394,7 @@ export const SL_CATEGORIES: StudentLifeCategory[] = [
     id: 'competitions-olympiads',
     title: 'Competitions & Olympiads',
     desc: 'CATSO, ICC Olympiads, Science, Math, Debate & ICT.',
-    img: PSM_IMAGES.huawei,
+    img: PSM_CAMPUS_PHOTOS.olympiad,
     span: 'lg:col-span-3',
     h: 'h-40',
   },
@@ -389,7 +402,7 @@ export const SL_CATEGORIES: StudentLifeCategory[] = [
     id: 'events-celebrations',
     title: 'Events & Celebrations',
     desc: 'Annual functions, STREAM Exhibition, and Sports Days.',
-    img: PSM_IMAGES.visit,
+    img: PSM_CAMPUS_PHOTOS.annualEvents,
     span: 'lg:col-span-3',
     h: 'h-40',
   },
@@ -397,7 +410,7 @@ export const SL_CATEGORIES: StudentLifeCategory[] = [
     id: 'health-wellbeing',
     title: 'Health & Wellbeing',
     desc: 'Campus medical support, fitness, and physical education.',
-    img: PSM_IMAGES.studentsCampus,
+    img: PSM_CAMPUS_PHOTOS.healthWellbeing,
     span: 'lg:col-span-3',
     h: 'h-40',
   },
@@ -405,7 +418,7 @@ export const SL_CATEGORIES: StudentLifeCategory[] = [
     id: 'school-houses',
     title: 'School Houses',
     desc: 'House identity, inter-house contests, and verified leaderboard.',
-    img: PSM_IMAGES.academic1,
+    img: PSM_CAMPUS_PHOTOS.schoolHouses,
     span: 'lg:col-span-12',
     h: 'h-36',
   },
@@ -490,10 +503,13 @@ export const DEFAULT_SL_CMS: SlCmsData = {
     { title: 'Huawei ICT & STREAM Competitions', meta: 'ICT & Science', desc: 'Technology, coding, and STREAM exhibition participation.', date: 'School Archive', status: 'published' },
   ],
   events: [
-    { title: 'STREAM Education Exhibition', meta: 'Educational Exhibitions', desc: 'Student-led science, technology, robotics, engineering, arts, and mathematics showcase.', date: '2026-03-15', status: 'published' },
     { title: 'Annual Sports Day', meta: 'Sports Days', desc: 'Campus-wide athletics, track events, and inter-house sports competition.', date: '2026-02-20', status: 'published' },
-    { title: 'Independence Day Celebrations', meta: 'School Ceremonies', desc: 'Flag hoisting, student speeches, and cultural tributes on 14 August.', date: '2026-08-14', status: 'published' },
+    { title: 'STREAM Education Exhibition', meta: 'Educational Exhibitions', desc: 'Student-led science, technology, robotics, engineering, arts, and mathematics showcase.', date: '2026-03-15', status: 'published' },
+    { title: 'Admissions 2026–27 Entry Test', meta: 'Admissions', desc: 'Admission applications and written entry test for Prep to Class XII.', date: '2026-03-25', status: 'published' },
+    { title: 'Admissions Interviews', meta: 'Admissions', desc: 'Scheduled student and parent interviews for qualified applicants.', date: '2026-03-26', status: 'published' },
+    { title: 'New Session Classes Begin', meta: 'Admissions & Session', desc: 'Commencement of the 2026–27 academic session across all wings.', date: '2026-04-01', status: 'published' },
     { title: 'Annual Prize Distribution Ceremony', meta: 'Prize Distribution Ceremonies', desc: 'Recognizing verified academic and co-curricular excellence.', date: '2026-04-10', status: 'published' },
+    { title: 'Independence Day Celebrations', meta: 'School Ceremonies', desc: 'Flag hoisting, student speeches, and cultural tributes on 14 August.', date: '2026-08-14', status: 'published' },
   ],
   health: [
     { title: 'Campus Medical & First-Aid Room', meta: 'Medical Facilities', desc: 'On-campus first-aid support and student health coordination.', date: 'Active', status: 'published' },
@@ -689,23 +705,57 @@ export interface HostelInfo {
 export const PSM_HOSTELS: HostelInfo[] = [
   {
     name: 'Shah Abdul Latif Hostel',
-    type: 'Residential Wing',
-    desc: 'Structured residential living focused on study discipline, mentorship, and brotherhood.',
+    type: 'Boys House',
+    desc: 'Study routine, mentorship & sports.',
   },
   {
     name: 'Girhori Hostel',
-    type: 'Residential Wing',
-    desc: 'Safe boarding environment supporting academic routines and inter-house athletics.',
+    type: 'Boys House',
+    desc: 'Disciplined boarding & athletics.',
   },
   {
     name: 'Mir Achan House',
-    type: 'Residential Wing',
-    desc: 'Historic residential house fostering leadership, character, and collaborative study.',
+    type: 'Boys House',
+    desc: 'Leadership & evening prep hours.',
   },
   {
     name: 'Girls Hostel',
-    type: 'Dedicated Secure Wing',
-    desc: 'Separate, supervised, and secure boarding facility tailored for female scholars.',
+    type: 'Secure Girls Wing',
+    desc: 'Separate wing under House Mistress.',
+  },
+];
+
+export interface LabInfo {
+  id: string;
+  name: string;
+  assistant: string;
+  equipment: string;
+}
+
+export const PSM_LAB_DIRECTORY: LabInfo[] = [
+  {
+    id: 'physics-lab',
+    name: 'Physics Lab',
+    assistant: 'Sadia Aftab',
+    equipment: 'LCD projectors, optics & STEM kits',
+  },
+  {
+    id: 'chemistry-lab',
+    name: 'Chemistry Lab',
+    assistant: 'M. Majeed',
+    equipment: 'Fume hoods, titration & pH meters',
+  },
+  {
+    id: 'biology-lab',
+    name: 'Biology Lab',
+    assistant: 'Suresh',
+    equipment: 'Microscopes, models & botanical garden',
+  },
+  {
+    id: 'computer-lab',
+    name: 'Computer Lab',
+    assistant: 'Mir Abdul Muhaymin Talpur',
+    equipment: 'Coding, IT & smart classroom setup',
   },
 ];
 
@@ -721,39 +771,40 @@ export interface FacilityHighlight {
 export const PSM_FACILITIES: FacilityHighlight[] = [
   {
     id: 'hostels',
-    kicker: 'RESIDENTIAL CAMPUS',
-    title: 'Four Dedicated Hostels',
-    desc: 'Safe, disciplined boarding life across separate residential wings for boys and girls from districts across Sindh.',
+    kicker: 'Boarding',
+    title: 'Four Campus Hostels',
+    desc: 'Separate boys and girls boarding with evening study hours.',
     img: PSM_CAMPUS_PHOTOS.hostel,
-    points: ['Shah Abdul Latif Hostel', 'Girhori Hostel', 'Mir Achan House', 'Dedicated Girls Hostel'],
+    points: ['Shah Abdul Latif Hostel', 'Girhori Hostel', 'Mir Achan House', 'Girls Hostel'],
   },
   {
     id: 'library',
-    kicker: 'ACADEMIC RESOURCES',
-    title: 'Central Library & Study Hall',
-    desc: 'A quiet, sunlit reading environment stocked with academic references, literature, and examination preparation collections.',
+    kicker: 'Reading & Study',
+    title: 'Central Library',
+    desc: 'Quiet study hall serving both Senior and Junior campuses.',
     img: PSM_CAMPUS_PHOTOS.library,
-    points: ['Curated print collection', 'Quiet study desks', 'Literature & reference wings'],
+    points: ['Senior & Junior access', 'Reference & exam books', 'Head: Mr. Muhammad Saleh'],
   },
   {
     id: 'labs',
-    kicker: 'FUTURE SKILLS & STEAM',
-    title: 'Science, IT & Robotics Labs',
-    desc: 'Upgraded physics, chemistry, biology, and computer laboratories alongside an on-campus Incubation Center for AI and robotics.',
+    kicker: 'STEAM & Tech',
+    title: 'Science, IT & Xcubator',
+    desc: 'Dedicated practical labs plus 12-month student startup hub.',
     img: PSM_CAMPUS_PHOTOS.roboticsLab,
-    points: ['AI, Coding & Robotics', 'Huawei ICT readiness', 'Hands-on practical labs'],
+    points: ['Fume hoods & titration', 'Digital microscopes', 'AI, Coding & Robotics'],
   },
   {
     id: 'sports',
-    kicker: 'ATHLETICS & CHARACTER',
-    title: 'Extensive Sports Grounds',
-    desc: 'Expansive green fields supporting cricket, football, athletics, and spirited inter-house tournaments year-round.',
+    kicker: 'Athletics',
+    title: 'Sports Grounds & Indoor Hall',
+    desc: 'Outdoor fields, courts, indoor games, and fitness gear.',
     img: PSM_CAMPUS_PHOTOS.sportsGround,
-    points: ['Cricket & Football pitches', 'Inter-house championships', 'Physical Education faculty'],
+    points: ['Cricket, Football & Hockey', 'Basketball & Volleyball', 'Table Tennis, Chess & Gym'],
   },
 ];
 
 export type FacultyCategory = 'leadership' | 'specialist' | 'primary';
+export type FacultyCampus = 'Senior' | 'Junior' | 'Both';
 
 export interface FacultyMember {
   name: string;
@@ -761,6 +812,8 @@ export interface FacultyMember {
   department: string;
   departmentSlug: string;
   category: FacultyCategory;
+  campus?: FacultyCampus;
+  qualifications?: string;
   isHod?: boolean;
   extraRole?: string;
 }
@@ -773,16 +826,19 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Administration',
     departmentSlug: 'administration',
     category: 'leadership',
+    campus: 'Both',
+    qualifications: 'BE-MUET, M.Ed (AKU-EB), MS Education',
     isHod: true,
     extraRole: 'Office: +92 333 2684955',
   },
   // Mathematics
   {
     name: 'Prof. Muhammad Nawaz',
-    designation: 'Head of Department & Director Admission',
+    designation: 'Lecturer & Head of Mathematics / Admission',
     department: 'Mathematics',
     departmentSlug: 'mathematics',
     category: 'leadership',
+    campus: 'Senior',
     isHod: true,
     extraRole: 'Admissions: +92 333 7594174',
   },
@@ -792,6 +848,7 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Mathematics',
     departmentSlug: 'mathematics',
     category: 'specialist',
+    campus: 'Senior',
   },
   {
     name: 'Mr. Hamza Taj',
@@ -799,6 +856,7 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Mathematics',
     departmentSlug: 'mathematics',
     category: 'specialist',
+    campus: 'Senior',
   },
   {
     name: 'Mr. Muhammad Saleem',
@@ -806,7 +864,26 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Mathematics',
     departmentSlug: 'mathematics',
     category: 'primary',
-    extraRole: 'Elementary Section',
+    campus: 'Junior',
+    extraRole: 'Elementary Staff',
+  },
+  {
+    name: 'Ms. Nimra Safdar',
+    designation: 'PST (Primary School Teacher)',
+    department: 'Mathematics',
+    departmentSlug: 'mathematics',
+    category: 'primary',
+    campus: 'Junior',
+    extraRole: 'Primary Staff',
+  },
+  {
+    name: 'Mrs. Shaista Inayat',
+    designation: 'PST (Primary School Teacher)',
+    department: 'Mathematics',
+    departmentSlug: 'mathematics',
+    category: 'primary',
+    campus: 'Junior',
+    extraRole: 'GK & Mathematics · Primary Staff',
   },
   // Computer Science & IT
   {
@@ -815,6 +892,7 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Computer Science & IT',
     departmentSlug: 'computer-science-it',
     category: 'leadership',
+    campus: 'Senior',
     isHod: true,
     extraRole: 'SEF Focal Person: +92 336 0130072',
   },
@@ -824,7 +902,26 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Computer Science & IT',
     departmentSlug: 'computer-science-it',
     category: 'specialist',
+    campus: 'Senior',
     extraRole: 'Incharge Incubation Center & Website',
+  },
+  {
+    name: 'Ms. Laiba Farooque',
+    designation: 'EST (Computer Science) & Coordinator',
+    department: 'Computer Science & IT',
+    departmentSlug: 'computer-science-it',
+    category: 'primary',
+    campus: 'Junior',
+    extraRole: 'CS Coordinator & Computer Lab Incharge',
+  },
+  {
+    name: 'Ms. Fiza Khattoon',
+    designation: 'PST (Computer)',
+    department: 'Computer Science & IT',
+    departmentSlug: 'computer-science-it',
+    category: 'primary',
+    campus: 'Junior',
+    extraRole: 'Primary Staff',
   },
   // Physics
   {
@@ -833,8 +930,17 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Physics',
     departmentSlug: 'physics',
     category: 'leadership',
+    campus: 'Senior',
     isHod: true,
     extraRole: 'Incharge Sindh Board',
+  },
+  {
+    name: 'Ms. Aneela Laghari',
+    designation: 'Subject Specialist & Coordinator (Physics)',
+    department: 'Physics',
+    departmentSlug: 'physics',
+    category: 'specialist',
+    campus: 'Senior',
   },
   {
     name: 'Mr. Talha Rehman',
@@ -842,7 +948,8 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Physics',
     departmentSlug: 'physics',
     category: 'leadership',
-    extraRole: 'Elementary Coordinator & Internet System',
+    campus: 'Senior',
+    extraRole: 'Incharge Elementary & Internet System',
   },
   {
     name: 'Mr. Razi Sheikh',
@@ -850,6 +957,7 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Physics',
     departmentSlug: 'physics',
     category: 'specialist',
+    campus: 'Senior',
   },
   // Chemistry
   {
@@ -858,6 +966,7 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Chemistry',
     departmentSlug: 'chemistry',
     category: 'leadership',
+    campus: 'Senior',
     isHod: true,
     extraRole: 'Incharge AKU-EB',
   },
@@ -867,6 +976,7 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Chemistry',
     departmentSlug: 'chemistry',
     category: 'leadership',
+    campus: 'Senior',
     isHod: true,
     extraRole: 'CPDT Coordinator',
   },
@@ -876,6 +986,7 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Chemistry',
     departmentSlug: 'chemistry',
     category: 'specialist',
+    campus: 'Senior',
     extraRole: 'Internal Exam Incharge',
   },
   {
@@ -884,6 +995,7 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Chemistry',
     departmentSlug: 'chemistry',
     category: 'specialist',
+    campus: 'Senior',
   },
   // Biology
   {
@@ -892,6 +1004,7 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Biology',
     departmentSlug: 'biology',
     category: 'leadership',
+    campus: 'Senior',
     isHod: true,
   },
   {
@@ -900,6 +1013,7 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Biology',
     departmentSlug: 'biology',
     category: 'specialist',
+    campus: 'Senior',
     extraRole: 'Science Subject Head',
   },
   // English
@@ -909,7 +1023,16 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'English',
     departmentSlug: 'english',
     category: 'leadership',
+    campus: 'Senior',
     isHod: true,
+  },
+  {
+    name: 'Ms. Muneeba Hussain',
+    designation: 'Subject Specialist & Coordinator (English)',
+    department: 'English',
+    departmentSlug: 'english',
+    category: 'specialist',
+    campus: 'Senior',
   },
   {
     name: 'Mr. Manthar Ali',
@@ -917,7 +1040,26 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'English',
     departmentSlug: 'english',
     category: 'specialist',
-    extraRole: 'House Master',
+    campus: 'Senior',
+    extraRole: 'Incharge Messing, Events, CCTV & House Master',
+  },
+  {
+    name: 'Ms. Nida Hanif',
+    designation: 'EST (English)',
+    department: 'English',
+    departmentSlug: 'english',
+    category: 'primary',
+    campus: 'Junior',
+    extraRole: 'Elementary Staff',
+  },
+  {
+    name: 'Ms. Muqadas Soomro',
+    designation: 'EST (English)',
+    department: 'English',
+    departmentSlug: 'english',
+    category: 'primary',
+    campus: 'Junior',
+    extraRole: 'Elementary Staff',
   },
   {
     name: 'Mrs. Mehwish Aman',
@@ -925,7 +1067,17 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'English',
     departmentSlug: 'english',
     category: 'primary',
-    extraRole: 'Primary Section',
+    campus: 'Junior',
+    extraRole: 'Primary Staff',
+  },
+  {
+    name: 'Ms. Farzana Anjum',
+    designation: 'PST (English, Math & Social Studies)',
+    department: 'English',
+    departmentSlug: 'english',
+    category: 'primary',
+    campus: 'Junior',
+    extraRole: 'Primary Staff',
   },
   // Sindhi & Primary Head
   {
@@ -934,16 +1086,18 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Sindhi',
     departmentSlug: 'sindhi',
     category: 'leadership',
+    campus: 'Senior',
     isHod: true,
   },
   {
     name: 'Mrs. Saiqa Khaskheli',
-    designation: 'Head of Primary Section & Sindhi Teacher',
+    designation: 'Section Head (Primary) & Sindhi Teacher',
     department: 'Sindhi',
     departmentSlug: 'sindhi',
     category: 'leadership',
+    campus: 'Junior',
     isHod: true,
-    extraRole: 'Primary Section Head',
+    extraRole: 'Head of Primary Section',
   },
   {
     name: 'Ms. Abida Parveen Jhandeer',
@@ -951,7 +1105,18 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Sindhi',
     departmentSlug: 'sindhi',
     category: 'primary',
-    extraRole: 'Primary Section',
+    campus: 'Junior',
+    extraRole: 'Primary Staff',
+  },
+  {
+    name: 'Mr. Muhammad Saleh',
+    designation: 'Library Head & Sindhi Faculty',
+    department: 'Library',
+    departmentSlug: 'library',
+    category: 'leadership',
+    campus: 'Both',
+    isHod: true,
+    extraRole: 'Central Library (Senior & Junior Campus)',
   },
   // Urdu
   {
@@ -960,6 +1125,7 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Urdu',
     departmentSlug: 'urdu',
     category: 'leadership',
+    campus: 'Senior',
     isHod: true,
     extraRole: 'House Mistress, Girls Hostel',
   },
@@ -969,6 +1135,7 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Urdu',
     departmentSlug: 'urdu',
     category: 'specialist',
+    campus: 'Senior',
   },
   {
     name: 'Mrs. Tahira Tabassum',
@@ -976,16 +1143,27 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Urdu',
     departmentSlug: 'urdu',
     category: 'primary',
-    extraRole: 'Primary Section',
+    campus: 'Junior',
+    extraRole: 'Primary Staff',
   },
-  // Pakistan Studies
+  // Pakistan Studies & Social Studies
   {
     name: 'Ms. Sana Shaikh',
     designation: 'Subject Specialist & Head of Pakistan Studies',
     department: 'Pakistan Studies',
     departmentSlug: 'pakistan-studies',
     category: 'leadership',
+    campus: 'Senior',
     isHod: true,
+  },
+  {
+    name: 'Ms. Ashna Rathore',
+    designation: 'EST (Social Studies)',
+    department: 'Social Studies',
+    departmentSlug: 'social-studies',
+    category: 'primary',
+    campus: 'Junior',
+    extraRole: 'Elementary Staff',
   },
   // Art
   {
@@ -994,6 +1172,7 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Art',
     departmentSlug: 'art',
     category: 'leadership',
+    campus: 'Junior',
     isHod: true,
   },
   // Islamiyat & Ethics
@@ -1003,6 +1182,7 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Islamiyat',
     departmentSlug: 'islamiyat',
     category: 'leadership',
+    campus: 'Junior',
     isHod: true,
   },
   {
@@ -1011,7 +1191,8 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Islamiyat',
     departmentSlug: 'islamiyat',
     category: 'primary',
-    extraRole: 'Elementary Section',
+    campus: 'Junior',
+    extraRole: 'Elementary Staff',
   },
   {
     name: 'Mr. Muhammad Idrees Dars',
@@ -1019,7 +1200,8 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Islamiyat',
     departmentSlug: 'islamiyat',
     category: 'primary',
-    extraRole: 'Primary Section',
+    campus: 'Junior',
+    extraRole: 'Primary Staff',
   },
   {
     name: 'Ms. Sobia',
@@ -1027,7 +1209,8 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Ethics',
     departmentSlug: 'ethics',
     category: 'primary',
-    extraRole: 'Elementary Section',
+    campus: 'Junior',
+    extraRole: 'Elementary Staff',
   },
   // Physical Education
   {
@@ -1036,16 +1219,27 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Physical Education, Health & Sports Science',
     departmentSlug: 'physical-education',
     category: 'leadership',
+    campus: 'Junior',
     isHod: true,
   },
-  // Science (Elementary)
+  {
+    name: 'Ms. Aisha',
+    designation: 'PST (Sports Teacher)',
+    department: 'Physical Education, Health & Sports Science',
+    departmentSlug: 'physical-education',
+    category: 'primary',
+    campus: 'Junior',
+    extraRole: 'Primary Staff',
+  },
+  // Science & ECCE (Junior Campus)
   {
     name: 'Ms. Kaynat Khan',
     designation: 'EST (Science)',
     department: 'Science',
     departmentSlug: 'science',
     category: 'primary',
-    extraRole: 'Elementary Section',
+    campus: 'Junior',
+    extraRole: 'Elementary Staff',
   },
   {
     name: 'Ms. Rubab Zahra',
@@ -1053,7 +1247,17 @@ export const PSM_FACULTY_DIRECTORY: FacultyMember[] = [
     department: 'Science',
     departmentSlug: 'science',
     category: 'primary',
-    extraRole: 'Elementary Section',
+    campus: 'Junior',
+    extraRole: 'Elementary Staff',
+  },
+  {
+    name: 'Ms. Aqsa M. Essa',
+    designation: 'PST (ECCE & Science)',
+    department: 'Science',
+    departmentSlug: 'science',
+    category: 'primary',
+    campus: 'Junior',
+    extraRole: 'Primary Staff',
   },
 ];
 
@@ -1351,37 +1555,36 @@ export interface GuidelineTab {
 export const PSM_CAMPUS_GUIDELINES: GuidelineTab[] = [
   {
     id: 'hostel',
-    title: 'Hostel Rules & Boarding',
-    subtitle: 'Shah Abdul Latif, Girhori, Mir Achan House & Dedicated Girls Hostel',
+    title: 'Hostel Rules',
+    subtitle: '4 Separate Boarding Wings',
     rules: [
-      'Supervised study hours are observed every evening under respective House Masters and the House Mistress (Girls Hostel).',
-      'Resident scholars follow scheduled dining mess timings, morning assembly, and evening sports routines.',
-      '24-hour on-campus medical dispensary support is available for resident boarders with emergency coordination.',
-      'Leave and outing requests require prior written or app-based parent/guardian authorization approved by the Hostel Warden.',
-      'Separate, secure residential wings ensure privacy and structured mentorship for both boys and girls.',
+      'Supervised evening study hours',
+      'Fixed mess, assembly & sports schedule',
+      '24/7 on-campus medical dispensary',
+      'Written parent approval for outings',
+      'Separate boys & girls wings',
     ],
   },
   {
     id: 'uniform',
-    title: 'Uniform Standards',
-    subtitle: 'Neatness & Institutional Identity Across All Wings',
+    title: 'Uniform Guide',
+    subtitle: 'Neat Dress Code Across All Classes',
     rules: [
-      'Students are expected to arrive in complete, clean, and properly pressed official PSM uniform on all instructional days.',
-      'School badge / crest, clean footwear, and house sports kit (on scheduled PT & sports days) are mandatory.',
-      'Hair, nails, and personal grooming must reflect the disciplined standards of a premier public school.',
-      'Exact seasonal summer/winter uniform specifications are confirmed through the Admissions Office upon enrollment.',
+      'Clean, pressed official PSM uniform',
+      'School badge & clean shoes daily',
+      'House kit on PT & sports days',
+      'Seasonal details at Admissions Office',
     ],
   },
   {
     id: 'conduct',
     title: 'Code of Conduct',
-    subtitle: 'Grounded in S.E.R.V.I.C.E. Core Values',
+    subtitle: 'Built on S.E.R.V.I.C.E. Values',
     rules: [
-      'Punctuality for morning assembly and regular attendance are essential for both BISE Mirpurkhas and AKU-EB readiness.',
-      'Respectful behavior toward teachers, staff, classmates, and campus property is expected at all times.',
-      'Strict academic integrity applies across class tests, practical labs, competitions, and board examinations.',
-      'Unauthorized mobile phones or distracting electronic devices are not permitted inside classrooms during school hours.',
-      'Parents stay partnered with teachers via the official Public School Mirpurkhas Parent Mobile App.',
+      'On-time arrival & daily attendance',
+      'Respect teachers, peers & campus',
+      'Strict honesty in exams & classwork',
+      'No unauthorized phones in class',
     ],
   },
 ];

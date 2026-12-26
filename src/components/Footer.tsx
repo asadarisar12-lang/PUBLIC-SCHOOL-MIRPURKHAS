@@ -134,11 +134,11 @@ export function Footer({ onNavigateSection, onOpenAdmissions, onOpenTeamModal }:
               onClick={() => onNavigateSection('view-home')}
               className="inline-flex items-center gap-3 group cursor-pointer"
             >
-              <div className="w-14 h-14 rounded-full bg-surface-container border border-white/20 p-1.5 flex items-center justify-center shrink-0 shadow-[0_8px_24px_rgba(0,0,0,0.25)] transition-transform duration-300 group-hover:scale-105">
+              <div className="w-16 h-16 rounded-2xl bg-white border border-white/25 p-1.5 flex items-center justify-center shrink-0 shadow-[0_8px_24px_rgba(0,0,0,0.25)] transition-transform duration-300 group-hover:scale-105">
                 <ResilientImage
                   src={PSM_IMAGES.logo}
                   alt="Mir Sher Muhammad Khan Talpur Public School Official Crest"
-                  className="w-full h-full object-contain rounded-full"
+                  className="w-full h-full object-contain"
                 />
               </div>
               <span className="font-label text-label-sm uppercase tracking-wider text-white/75">

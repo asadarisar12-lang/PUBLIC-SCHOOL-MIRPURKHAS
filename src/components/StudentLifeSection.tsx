@@ -1,5 +1,15 @@
-import { FormEvent, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, X } from 'lucide-react';
+import { FormEvent, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Images,
+  RotateCcw,
+  X,
+} from 'lucide-react';
 import {
   DEFAULT_SL_CMS,
   PSM_IMAGES,
@@ -13,16 +23,30 @@ import {
   saveToStorage,
 } from '../data/psmData';
 import { ResilientImage } from './ResilientImage';
+import { AnimatedStat, ScrollReveal } from './ScrollReveal';
+import {
+  EVENT_CATEGORY_FILTERS,
+  EventCategoryFilter,
+  PILLAR_GROUP_TABS,
+  PillarGroup,
+  countPillarsByGroup,
+  filterPillars,
+  formatEventDate,
+  getMonthEventSummary,
+  getPillarLabel,
+  matchesEventCategory,
+  parseIsoDate,
+  sortEventsChronologically,
+} from '../utils/studentLifeHelpers';
 
 interface StudentLifeSectionProps {
   onOpenGalleryLightbox: (items: { src: string; caption: string }[], index: number) => void;
 }
 
-const SL_STORAGE_KEY = 'psm_student_life_cms_v1';
+const SL_STORAGE_KEY = 'psm_student_life_cms_v2';
 
 const EXTRA_TABS = [
   { id: 'events-calendar', title: 'Events Calendar' },
-  { id: 'achievement-wall', title: 'Achievement Wall' },
   { id: 'media-gallery', title: 'Media Gallery' },
 ];
 
@@ -40,14 +64,39 @@ const GALLERY_FILTERS = [
 
 const SPORT_FILTERS = ['All', 'Team Sports', 'Racket & Indoor', 'Track & Mind'];
 
+const PILLAR_HEIGHT_MAP: Record<string, string> = {
+  'sports-athletics': 'h-60 sm:h-72',
+  'clubs-societies': 'h-60 sm:h-72',
+  'student-council': 'h-56 sm:h-64',
+  'hostel-life': 'h-56 sm:h-64',
+  'library-reading': 'h-56 sm:h-64',
+  'educational-tours': 'h-52 sm:h-60',
+  'competitions-olympiads': 'h-52 sm:h-60',
+  'events-celebrations': 'h-52 sm:h-60',
+  'health-wellbeing': 'h-52 sm:h-60',
+  'school-houses': 'h-56 sm:h-68',
+};
+
+const PILLAR_POSITION_MAP: Record<string, string> = {
+  'student-council': 'object-[center_28%]',
+  'educational-tours': 'object-[center_28%]',
+  'competitions-olympiads': 'object-[center_25%]',
+  'events-celebrations': 'object-[center_35%]',
+  'health-wellbeing': 'object-[center_32%]',
+  'school-houses': 'object-[center_40%]',
+};
+
 export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSectionProps) {
   const [cms, setCms] = useState<SlCmsData>(() =>
     loadFromStorage(SL_STORAGE_KEY, DEFAULT_SL_CMS)
   );
   const [activeModule, setActiveModule] = useState<string | null>(null);
+  const [pillarFilter, setPillarFilter] = useState<PillarGroup>('all');
   const [sportFilter, setSportFilter] = useState('All');
   const [galleryFilter, setGalleryFilter] = useState('All');
   const [calMonth, setCalMonth] = useState(() => new Date(2026, 2, 1));
+  const [eventFilter, setEventFilter] = useState<EventCategoryFilter>('All');
+  const [selectedEventDate, setSelectedEventDate] = useState<string | null>(null);
 
   // Admin modal state
   const [adminOpen, setAdminOpen] = useState(false);
@@ -59,15 +108,15 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
   const [recDate, setRecDate] = useState('');
   const [recPublished, setRecPublished] = useState(true);
 
+  const pillarCounts = useMemo(() => countPillarsByGroup(SL_CATEGORIES), []);
+  const visiblePillars = useMemo(
+    () => filterPillars(SL_CATEGORIES, pillarFilter),
+    [pillarFilter]
+  );
+
   const openDetail = (modId: string) => {
     setActiveModule(modId);
     document.getElementById('student-life-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
-  const openAdmin = (modKey: SlCmsModuleKey = 'sports') => {
-    setAdminModule(modKey);
-    clearAdminForm();
-    setAdminOpen(true);
   };
 
   const clearAdminForm = () => {
@@ -126,8 +175,6 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
     clearAdminForm();
   };
 
-  const emptyNotice = (_label: string, _modKey: SlCmsModuleKey) => null;
-
   const renderDetailContent = () => {
     if (activeModule === 'sports-athletics') {
       const sports = (cms.sports || []).filter(
@@ -138,22 +185,22 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <span className="font-label text-label-sm uppercase tracking-widest text-[#1D4ED8] font-semibold">
-                SPORTS &amp; ATHLETICS
+                Sports &amp; Athletics
               </span>
-              <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface">
-                ATHLETIC PROGRAMS &amp; TEAMS
+              <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface mt-0.5">
+                Athletic Programs &amp; Teams
               </h3>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="inline-flex flex-wrap gap-1.5 p-1 bg-surface-container border border-outline rounded-xl">
               {SPORT_FILTERS.map((f) => (
                 <button
                   key={f}
                   type="button"
                   onClick={() => setSportFilter(f)}
-                  className={`px-3.5 py-1.5 rounded-full font-label text-[11px] uppercase cursor-pointer transition-colors ${
+                  className={`px-3.5 py-1.5 rounded-lg font-label text-xs font-medium cursor-pointer transition-colors whitespace-nowrap ${
                     sportFilter === f
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-container border border-outline text-on-surface hover:border-primary'
+                      ? 'bg-primary text-on-primary shadow-sm'
+                      : 'text-on-surface-variant hover:text-on-surface hover:bg-surface'
                   }`}
                 >
                   {f}
@@ -165,22 +212,22 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
             {sports.map((s, idx) => (
               <div
                 key={`${s.title}-${idx}`}
-                className="bg-surface-container border border-outline rounded-[22px] p-5 flex flex-col justify-between gap-3"
+                className="sl-detail-card sl-pillar-enter bg-surface-container border border-outline rounded-[20px] p-5 flex flex-col justify-between gap-3"
+                style={{ animationDelay: `${Math.min(idx * 40, 280)}ms` }}
               >
                 <div>
-                  <span className="font-label text-[10px] uppercase tracking-widest text-[#1D4ED8] font-semibold">
-                    {s.meta || 'Sport'}
+                  <span className="font-label text-xs text-[#1D4ED8] font-medium">
+                    {s.meta || 'Sport'} · {s.date || 'Active'}
                   </span>
                   <h4 className="font-display text-[20px] font-extrabold uppercase text-on-surface mt-1">
                     {s.title}
                   </h4>
-                  <p className="font-body text-body-md text-on-surface-variant mt-1">{s.desc}</p>
+                  <p className="font-body text-body-md text-on-surface-variant mt-1.5 leading-relaxed">
+                    {s.desc}
+                  </p>
                 </div>
-                <div className="border-t border-outline pt-3 text-[12px] text-on-surface-variant flex items-center justify-between">
-                  <span>Team Roster &amp; Fixtures: Admin-managed</span>
-                  <span className="font-label uppercase text-primary font-semibold">
-                    {s.date || 'Active'}
-                  </span>
+                <div className="border-t border-outline pt-3 text-xs text-on-surface-variant">
+                  Roster &amp; fixtures published by Sports Department
                 </div>
               </div>
             ))}
@@ -195,28 +242,30 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
         <div className="flex flex-col gap-6">
           <div>
             <span className="font-label text-label-sm uppercase tracking-widest text-[#1D4ED8] font-semibold">
-              PROPOSED &amp; ADMIN-VERIFIED CLUBS
+              Student Societies
             </span>
-            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface">
-              DISCOVER YOUR INTERESTS.
+            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface mt-0.5">
+              Clubs &amp; Societies
             </h3>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {clubs.map((c, idx) => (
               <div
                 key={`${c.title}-${idx}`}
-                className="bg-surface-container border border-outline rounded-[22px] p-5 flex flex-col gap-2"
+                className="sl-detail-card sl-pillar-enter bg-surface-container border border-outline rounded-[20px] p-5 flex flex-col gap-2"
+                style={{ animationDelay: `${Math.min(idx * 45, 280)}ms` }}
               >
-                <span className="font-label text-[10px] uppercase tracking-widest text-[#1D4ED8] font-semibold">
+                <span className="font-label text-xs text-[#1D4ED8] font-medium">
                   {c.meta || 'Club'}
                 </span>
                 <h4 className="font-display text-[20px] font-extrabold uppercase text-on-surface">
                   {c.title}
                 </h4>
-                <p className="font-body text-body-md text-on-surface-variant">{c.desc}</p>
-                <p className="font-body text-[12px] text-on-surface-variant pt-2 border-t border-outline mt-auto">
-                  Faculty Coordinator &amp; Student Representatives: Published upon administration
-                  approval.
+                <p className="font-body text-body-md text-on-surface-variant leading-relaxed">
+                  {c.desc}
+                </p>
+                <p className="font-body text-xs text-on-surface-variant pt-2.5 border-t border-outline mt-auto">
+                  Faculty coordinator &amp; student leads announced each session
                 </p>
               </div>
             ))}
@@ -231,25 +280,26 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
         <div className="flex flex-col gap-6">
           <div>
             <span className="font-label text-label-sm uppercase tracking-widest text-[#1D4ED8] font-semibold">
-              STUDENT LEADERSHIP
+              Student Leadership
             </span>
-            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface">
-              STUDENT COUNCIL
+            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface mt-0.5">
+              Student Council
             </h3>
-            <p className="font-body text-body-md text-on-surface-variant mt-1 max-w-2xl">
-              Structured around Head Boy, Head Girl, Student Representatives, and Class
-              Representatives guiding student initiatives and campus discipline.
+            <p className="font-body text-body-md text-on-surface-variant mt-1.5 max-w-2xl">
+              Guided by Head Boy, Head Girl, Student Representatives, and Class Representatives
+              leading campus discipline and student initiatives.
             </p>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {['Head Boy', 'Head Girl', 'Student Representatives', 'Class Representatives'].map(
-              (role) => (
+              (role, idx) => (
                 <div
                   key={role}
-                  className="bg-surface-container border border-outline rounded-[18px] p-4"
+                  className="sl-detail-card sl-pillar-enter bg-surface-container border border-outline rounded-[18px] p-4"
+                  style={{ animationDelay: `${idx * 55}ms` }}
                 >
-                  <span className="font-label text-[10px] uppercase text-[#1D4ED8] font-semibold">
-                    Council Role
+                  <span className="font-label text-xs text-[#1D4ED8] font-medium tabular-nums">
+                    0{idx + 1} · Council Role
                   </span>
                   <h4 className="font-display text-[17px] font-extrabold uppercase text-on-surface mt-1">
                     {role}
@@ -258,14 +308,15 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
               )
             )}
           </div>
-          {council.length > 0 ? (
+          {council.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {council.map((m, idx) => (
                 <div
                   key={`${m.title}-${idx}`}
-                  className="bg-surface-container border border-outline rounded-[22px] p-5"
+                  className="sl-detail-card sl-pillar-enter bg-surface-container border border-outline rounded-[20px] p-5"
+                  style={{ animationDelay: `${idx * 45}ms` }}
                 >
-                  <span className="font-label text-[11px] uppercase text-[#1D4ED8] font-semibold">
+                  <span className="font-label text-xs text-[#1D4ED8] font-medium">
                     {m.meta}
                   </span>
                   <h4 className="font-display text-[20px] font-extrabold uppercase text-on-surface mt-1">
@@ -275,8 +326,6 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
                 </div>
               ))}
             </div>
-          ) : (
-            emptyNotice('Awaiting Official Student Council Session Profiles', 'council')
           )}
         </div>
       );
@@ -288,19 +337,20 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
         <div className="flex flex-col gap-6">
           <div>
             <span className="font-label text-label-sm uppercase tracking-widest text-[#1D4ED8] font-semibold">
-              RESIDENTIAL CAMPUS
+              Residential Campus
             </span>
-            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface">
-              A HOME AWAY FROM HOME.
+            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface mt-0.5">
+              A Home Away From Home
             </h3>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {hostels.map((h, idx) => (
               <div
                 key={`${h.title}-${idx}`}
-                className="bg-surface-container border border-outline rounded-[22px] p-5 flex flex-col gap-2"
+                className="sl-detail-card sl-pillar-enter bg-surface-container border border-outline rounded-[20px] p-5 flex flex-col gap-2"
+                style={{ animationDelay: `${idx * 55}ms` }}
               >
-                <span className="font-label text-[10px] uppercase tracking-widest text-[#1D4ED8] font-semibold">
+                <span className="font-label text-xs text-[#1D4ED8] font-medium">
                   {h.meta || 'Hostel'}
                 </span>
                 <h4 className="font-display text-[22px] font-extrabold uppercase text-on-surface">
@@ -311,29 +361,28 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
             ))}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-primary text-white rounded-[22px] p-5">
+            <div className="sl-hub-tile bg-primary text-white rounded-[20px] p-5 border border-white/10">
               <h4 className="font-display text-[17px] font-extrabold uppercase">
                 Residential Facilities
               </h4>
-              <p className="font-body text-[13px] text-white/80 mt-1">
+              <p className="font-body text-[13px] text-white/85 mt-1.5 leading-relaxed">
                 Supervised study routines, residential wardens, and structured daily schedules.
               </p>
             </div>
-            <div className="bg-primary text-white rounded-[22px] p-5">
+            <div className="sl-hub-tile bg-primary text-white rounded-[20px] p-5 border border-white/10">
               <h4 className="font-display text-[17px] font-extrabold uppercase">
                 Mess &amp; Dining
               </h4>
-              <p className="font-body text-[13px] text-white/80 mt-1">
+              <p className="font-body text-[13px] text-white/85 mt-1.5 leading-relaxed">
                 Scheduled hostel dining services supporting student nutrition and campus life.
               </p>
             </div>
-            <div className="bg-primary text-white rounded-[22px] p-5">
+            <div className="sl-hub-tile bg-primary text-white rounded-[20px] p-5 border border-white/10">
               <h4 className="font-display text-[17px] font-extrabold uppercase">
                 CCTV Monitoring
               </h4>
-              <p className="font-body text-[13px] text-white/80 mt-1">
-                Campus residential zones are monitored for student safety and institutional
-                oversight.
+              <p className="font-body text-[13px] text-white/85 mt-1.5 leading-relaxed">
+                Campus residential zones are monitored for student safety and oversight.
               </p>
             </div>
           </div>
@@ -347,18 +396,19 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
         <div className="flex flex-col gap-6">
           <div>
             <span className="font-label text-label-sm uppercase tracking-widest text-[#1D4ED8] font-semibold">
-              ACADEMIC READING SPACE
+              Academic Reading Space
             </span>
-            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface">
-              LIBRARY &amp; READING
+            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface mt-0.5">
+              Library &amp; Reading
             </h3>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
             <div className="flex flex-col gap-3">
               {lib.map((l, idx) => (
                 <div
                   key={`${l.title}-${idx}`}
-                  className="bg-surface-container border border-outline rounded-[22px] p-5"
+                  className="sl-detail-card sl-pillar-enter bg-surface-container border border-outline rounded-[20px] p-5"
+                  style={{ animationDelay: `${idx * 55}ms` }}
                 >
                   <h4 className="font-display text-[20px] font-extrabold uppercase text-on-surface">
                     {l.title}
@@ -366,20 +416,19 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
                   <p className="font-body text-body-md text-on-surface-variant mt-1">{l.desc}</p>
                 </div>
               ))}
-              <div className="bg-surface-container border border-outline rounded-[22px] p-5">
+              <div className="sl-detail-card bg-surface-container border border-outline rounded-[20px] p-5">
                 <h4 className="font-display text-[16px] font-extrabold uppercase text-on-surface">
                   Reading Environment &amp; Collections
                 </h4>
                 <p className="font-body text-body-md text-on-surface-variant mt-1">
-                  Verified catalog counts and new book announcements are published by PSM
-                  Administration.
+                  Updated catalog counts and reading announcements are managed by the Library Head.
                 </p>
               </div>
             </div>
-            <div className="h-64 rounded-[22px] overflow-hidden border border-outline">
+            <div className="h-64 md:h-auto min-h-[260px] rounded-[20px] overflow-hidden border border-outline psm-img-zoom">
               <ResilientImage
                 src={PSM_IMAGES.incubation}
-                alt="PSM Reading & Study Environment"
+                alt="PSM Reading and Study Environment"
                 className="w-full h-full object-cover"
               />
             </div>
@@ -394,10 +443,10 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
         <div className="flex flex-col gap-6">
           <div>
             <span className="font-label text-label-sm uppercase tracking-widest text-[#1D4ED8] font-semibold">
-              CHRONOLOGICAL ARCHIVE
+              Chronological Archive
             </span>
-            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface">
-              EDUCATIONAL TOURS
+            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface mt-0.5">
+              Educational Tours
             </h3>
           </div>
           {tours.length > 0 ? (
@@ -405,9 +454,10 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
               {tours.map((t, idx) => (
                 <div
                   key={`${t.title}-${idx}`}
-                  className="bg-surface-container border border-outline rounded-[22px] p-5"
+                  className="sl-detail-card sl-pillar-enter bg-surface-container border border-outline rounded-[20px] p-5"
+                  style={{ animationDelay: `${idx * 50}ms` }}
                 >
-                  <span className="font-label text-[11px] uppercase text-[#1D4ED8] font-semibold tabular-nums">
+                  <span className="font-label text-xs text-[#1D4ED8] font-medium tabular-nums">
                     {t.date}
                   </span>
                   <h4 className="font-display text-[20px] font-extrabold uppercase text-on-surface mt-1">
@@ -418,7 +468,11 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
               ))}
             </div>
           ) : (
-            emptyNotice('No Upcoming or Archived Tours Published Yet', 'tours')
+            <div className="bg-surface-container border border-outline rounded-[20px] p-6 text-center">
+              <p className="font-body text-body-md text-on-surface-variant">
+                Upcoming educational tour schedules will be announced here by PSM Administration.
+              </p>
+            </div>
           )}
         </div>
       );
@@ -430,30 +484,30 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
         <div className="flex flex-col gap-6">
           <div>
             <span className="font-label text-label-sm uppercase tracking-widest text-[#1D4ED8] font-semibold">
-              CATSO • ICC • SCIENCE • MATH • ICT
+              CATSO · ICC · Science · Math · ICT
             </span>
-            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface">
-              COMPETITIONS &amp; OLYMPIADS
+            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface mt-0.5">
+              Competitions &amp; Olympiads
             </h3>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {comps.map((c, idx) => (
               <div
                 key={`${c.title}-${idx}`}
-                className="bg-surface-container border border-outline rounded-[22px] p-5 flex flex-col justify-between gap-3"
+                className="sl-detail-card sl-pillar-enter bg-surface-container border border-outline rounded-[20px] p-5 flex flex-col justify-between gap-3"
+                style={{ animationDelay: `${idx * 50}ms` }}
               >
                 <div>
-                  <span className="font-label text-[10px] uppercase text-[#1D4ED8] font-semibold">
-                    {c.meta}
+                  <span className="font-label text-xs text-[#1D4ED8] font-medium">
+                    {c.meta} · {c.date || 'Verified'}
                   </span>
                   <h4 className="font-display text-[19px] font-extrabold uppercase text-on-surface mt-1">
                     {c.title}
                   </h4>
-                  <p className="font-body text-body-md text-on-surface-variant mt-1">{c.desc}</p>
+                  <p className="font-body text-body-md text-on-surface-variant mt-1.5 leading-relaxed">
+                    {c.desc}
+                  </p>
                 </div>
-                <span className="font-label text-[11px] uppercase text-primary font-semibold">
-                  {c.date || 'Verified'}
-                </span>
               </div>
             ))}
           </div>
@@ -462,7 +516,12 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
     }
 
     if (activeModule === 'events-celebrations' || activeModule === 'events-calendar') {
-      const events = (cms.events || []).filter((e) => e.status === 'published');
+      const allEvents = sortEventsChronologically(
+        (cms.events || []).filter((e) => e.status === 'published')
+      );
+      const filteredEvents = allEvents.filter((ev) =>
+        matchesEventCategory(ev.meta, eventFilter)
+      );
       const year = calMonth.getFullYear();
       const month = calMonth.getMonth();
       const monthName = calMonth.toLocaleString('en-US', { month: 'long', year: 'numeric' });
@@ -472,87 +531,268 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
         ...Array.from({ length: firstDay }, () => null),
         ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
       ];
+      const monthSummaries = getMonthEventSummary(filteredEvents, year);
+
+      const listEvents = selectedEventDate
+        ? filteredEvents.filter((ev) => ev.date === selectedEventDate)
+        : filteredEvents;
+
+      const selectedFormatted = selectedEventDate ? formatEventDate(selectedEventDate) : null;
 
       return (
         <div className="flex flex-col gap-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div>
               <span className="font-label text-label-sm uppercase tracking-widest text-[#1D4ED8] font-semibold">
-                SCHOOL CALENDAR &amp; CELEBRATIONS
+                School Calendar · 2026
               </span>
-              <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface">
-                EVENTS &amp; CALENDAR
+              <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface mt-0.5">
+                Events &amp; Celebrations
               </h3>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setCalMonth(new Date(year, month - 1, 1))}
-                className="px-3 py-1.5 rounded-full border border-outline bg-surface-container font-label text-[11px] uppercase cursor-pointer hover:border-primary"
-              >
-                ← Prev
-              </button>
-              <span className="font-display text-[15px] font-extrabold uppercase px-2 tabular-nums">
-                {monthName}
-              </span>
-              <button
-                type="button"
-                onClick={() => setCalMonth(new Date(year, month + 1, 1))}
-                className="px-3 py-1.5 rounded-full border border-outline bg-surface-container font-label text-[11px] uppercase cursor-pointer hover:border-primary"
-              >
-                Next →
-              </button>
+
+            <div
+              role="tablist"
+              aria-label="Filter school events"
+              className="inline-flex flex-wrap items-center gap-1 p-1 bg-surface-container border border-outline rounded-xl self-start lg:self-auto"
+            >
+              {EVENT_CATEGORY_FILTERS.map((cat) => {
+                const active = eventFilter === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => {
+                      setEventFilter(cat);
+                      setSelectedEventDate(null);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg font-label text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-primary text-on-primary shadow-sm'
+                        : 'text-on-surface-variant hover:text-on-surface hover:bg-surface'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-5 bg-surface-container border border-outline rounded-[22px] p-4">
-              <div className="grid grid-cols-7 gap-1 text-center font-label text-[10px] uppercase text-on-surface-variant pb-2">
-                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((w) => (
-                  <span key={w}>{w}</span>
-                ))}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Calendar Panel */}
+            <div className="lg:col-span-5 bg-surface-container border border-outline rounded-[22px] p-5 shadow-[0_8px_24px_-18px_rgba(15,41,74,0.2)] flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  aria-label="Previous month"
+                  onClick={() => {
+                    setCalMonth(new Date(year, month - 1, 1));
+                    setSelectedEventDate(null);
+                  }}
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-outline bg-surface text-on-surface hover:border-primary hover:bg-surface-variant/60 transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="font-display text-[17px] font-extrabold uppercase text-primary tabular-nums">
+                  {monthName}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Next month"
+                  onClick={() => {
+                    setCalMonth(new Date(year, month + 1, 1));
+                    setSelectedEventDate(null);
+                  }}
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-outline bg-surface text-on-surface hover:border-primary hover:bg-surface-variant/60 transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
               </div>
-              <div className="grid grid-cols-7 gap-1">
-                {cells.map((day, idx) => {
-                  if (!day) return <div key={`empty-${idx}`} className="h-9" />;
-                  const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                  const hasEvent = events.some((ev) => ev.date === iso);
-                  return (
-                    <div
-                      key={iso}
-                      className={`h-9 rounded-[8px] flex flex-col items-center justify-center text-[12px] tabular-nums ${
-                        hasEvent
-                          ? 'bg-primary text-white font-semibold'
-                          : 'bg-surface text-on-surface'
-                      }`}
-                    >
-                      {day}
-                      {hasEvent && <span className="w-1 h-1 rounded-full bg-white mt-0.5" />}
-                    </div>
-                  );
-                })}
+
+              {/* Quick Month Jump Buttons */}
+              {monthSummaries.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-outline">
+                  <span className="font-label text-[11px] text-on-surface-variant mr-1">
+                    Active months:
+                  </span>
+                  {monthSummaries.map((m) => {
+                    const isCurrent = m.month === month;
+                    return (
+                      <button
+                        key={m.month}
+                        type="button"
+                        onClick={() => {
+                          setCalMonth(new Date(year, m.month, 1));
+                          setSelectedEventDate(null);
+                        }}
+                        className={`px-2.5 py-1 rounded-md font-label text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+                          isCurrent
+                            ? 'bg-[#0E7C47] text-white'
+                            : 'bg-surface border border-outline text-on-surface hover:border-primary'
+                        }`}
+                      >
+                        {m.label} · {m.count}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div>
+                <div className="grid grid-cols-7 gap-1 text-center font-label text-[11px] font-medium text-on-surface-variant pb-2">
+                  {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((w) => (
+                    <span key={w}>{w}</span>
+                  ))}
+                </div>
+                <div className="grid grid-cols-7 gap-1.5">
+                  {cells.map((day, idx) => {
+                    if (!day) return <div key={`empty-${idx}`} className="h-10" />;
+                    const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    const dayEvents = filteredEvents.filter((ev) => ev.date === iso);
+                    const hasEvent = dayEvents.length > 0;
+                    const isSelected = selectedEventDate === iso;
+
+                    if (hasEvent) {
+                      return (
+                        <button
+                          key={iso}
+                          type="button"
+                          aria-label={`${formatEventDate(iso).full}: ${dayEvents.map((e) => e.title).join(', ')}`}
+                          onClick={() =>
+                            setSelectedEventDate((prev) => (prev === iso ? null : iso))
+                          }
+                          className={`h-10 rounded-[10px] flex flex-col items-center justify-center text-[13px] font-semibold tabular-nums transition-all duration-200 cursor-pointer ${
+                            isSelected
+                              ? 'bg-[#0E7C47] text-white ring-2 ring-[#0E7C47]/35 ring-offset-1 scale-105'
+                              : 'bg-primary text-white hover:bg-[#163B6B] hover:scale-105'
+                          }`}
+                        >
+                          <span>{day}</span>
+                        </button>
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={iso}
+                        className="h-10 rounded-[10px] flex items-center justify-center text-[12.5px] text-on-surface-variant/80 bg-surface tabular-nums"
+                      >
+                        {day}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-outline text-xs text-on-surface-variant">
+                <span>Tap any highlighted date to filter</span>
+                <span className="font-medium text-primary tabular-nums">
+                  {filteredEvents.length} {filteredEvents.length === 1 ? 'event' : 'events'}
+                </span>
               </div>
             </div>
 
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {events.map((ev, idx) => (
-                <div
-                  key={`${ev.title}-${idx}`}
-                  className="bg-surface-container border border-outline rounded-[22px] p-4 flex flex-col justify-between gap-2"
-                >
-                  <div>
-                    <span className="font-label text-[10px] uppercase text-[#1D4ED8] font-semibold tabular-nums">
-                      {ev.meta} · {ev.date}
-                    </span>
-                    <h4 className="font-display text-[17px] font-extrabold uppercase text-on-surface mt-1">
-                      {ev.title}
-                    </h4>
-                    <p className="font-body text-[12.5px] text-on-surface-variant mt-1">
-                      {ev.desc}
-                    </p>
-                  </div>
+            {/* Event Schedule List */}
+            <div className="lg:col-span-7 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2 pb-1">
+                <p className="font-label text-xs font-medium text-on-surface-variant">
+                  {selectedFormatted
+                    ? `Showing events on ${selectedFormatted.full}`
+                    : `Showing ${listEvents.length} ${eventFilter === 'All' ? 'scheduled' : eventFilter.toLowerCase()} ${listEvents.length === 1 ? 'event' : 'events'} for ${year}`}
+                </p>
+                {selectedEventDate && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedEventDate(null)}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1D4ED8] hover:underline cursor-pointer whitespace-nowrap"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Show all dates</span>
+                  </button>
+                )}
+              </div>
+
+              {listEvents.length === 0 ? (
+                <div className="bg-surface-container border border-outline rounded-[20px] p-8 text-center flex flex-col items-center gap-3">
+                  <CalendarDays className="w-7 h-7 text-on-surface-variant/60" />
+                  <p className="font-body text-body-md text-on-surface-variant">
+                    No matching events found for this filter.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEventFilter('All');
+                      setSelectedEventDate(null);
+                    }}
+                    className="px-4 py-1.5 rounded-lg bg-primary text-on-primary font-label text-xs font-medium cursor-pointer hover:bg-[#163B6B] transition-colors"
+                  >
+                    Reset Filters
+                  </button>
                 </div>
-              ))}
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {listEvents.map((ev, idx) => {
+                    const fmt = formatEventDate(ev.date);
+                    const isHighlighted = selectedEventDate === ev.date;
+                    const isAdmission = ev.meta.toLowerCase().includes('admission');
+                    return (
+                      <div
+                        key={`${ev.title}-${ev.date}-${idx}`}
+                        className={`sl-detail-card sl-pillar-enter bg-surface-container border rounded-[20px] p-4 flex items-start gap-4 ${
+                          isHighlighted
+                            ? 'border-[#0E7C47] shadow-[0_14px_28px_-16px_rgba(14,124,71,0.3)]'
+                            : 'border-outline'
+                        }`}
+                        style={{ animationDelay: `${Math.min(idx * 45, 270)}ms` }}
+                      >
+                        {/* Crisp Editorial Date Tile */}
+                        <div
+                          className={`w-16 shrink-0 rounded-[14px] py-2.5 px-2 flex flex-col items-center justify-center text-white ${
+                            isAdmission ? 'bg-[#0E7C47]' : 'bg-primary'
+                          }`}
+                        >
+                          <span className="font-label text-[10px] uppercase tracking-wider text-white/80 leading-none">
+                            {fmt.monthShort}
+                          </span>
+                          <span className="font-display text-[22px] font-black leading-tight tabular-nums mt-0.5">
+                            {fmt.day}
+                          </span>
+                        </div>
+
+                        <div className="min-w-0 flex-1 flex flex-col gap-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-label text-xs text-on-surface-variant">
+                              {ev.meta} · {fmt.weekday}, {fmt.day} {fmt.monthShort} {fmt.year}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const dt = parseIsoDate(ev.date);
+                                if (dt) {
+                                  setCalMonth(new Date(dt.getFullYear(), dt.getMonth(), 1));
+                                  setSelectedEventDate(ev.date);
+                                }
+                              }}
+                              className="font-label text-xs font-medium text-[#1D4ED8] hover:underline cursor-pointer whitespace-nowrap"
+                            >
+                              {isHighlighted ? 'Highlighted' : 'View on calendar'}
+                            </button>
+                          </div>
+                          <h4 className="font-display text-[17px] sm:text-[18px] font-extrabold uppercase text-on-surface leading-snug">
+                            {ev.title}
+                          </h4>
+                          <p className="font-body text-[13px] text-on-surface-variant leading-relaxed">
+                            {ev.desc}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -565,25 +805,28 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
         <div className="flex flex-col gap-6">
           <div>
             <span className="font-label text-label-sm uppercase tracking-widest text-[#1D4ED8] font-semibold">
-              STUDENT CARE
+              Student Care
             </span>
-            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface">
-              HEALTH &amp; WELLBEING
+            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface mt-0.5">
+              Health &amp; Wellbeing
             </h3>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {health.map((h, idx) => (
               <div
                 key={`${h.title}-${idx}`}
-                className="bg-surface-container border border-outline rounded-[22px] p-5"
+                className="sl-detail-card sl-pillar-enter bg-surface-container border border-outline rounded-[20px] p-5"
+                style={{ animationDelay: `${idx * 55}ms` }}
               >
-                <span className="font-label text-[10px] uppercase text-[#1D4ED8] font-semibold">
+                <span className="font-label text-xs text-[#1D4ED8] font-medium">
                   {h.meta}
                 </span>
                 <h4 className="font-display text-[20px] font-extrabold uppercase text-on-surface mt-1">
                   {h.title}
                 </h4>
-                <p className="font-body text-body-md text-on-surface-variant mt-1">{h.desc}</p>
+                <p className="font-body text-body-md text-on-surface-variant mt-1.5 leading-relaxed">
+                  {h.desc}
+                </p>
               </div>
             ))}
           </div>
@@ -597,10 +840,10 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
         <div className="flex flex-col gap-6">
           <div>
             <span className="font-label text-label-sm uppercase tracking-widest text-[#1D4ED8] font-semibold">
-              INTER-HOUSE SYSTEM
+              Inter-House System
             </span>
-            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface">
-              SCHOOL HOUSES &amp; LEADERBOARD
+            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface mt-0.5">
+              School Houses &amp; Leaderboard
             </h3>
           </div>
           {houses.length > 0 ? (
@@ -608,27 +851,32 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
               {houses.map((h, i) => (
                 <div
                   key={`${h.title}-${i}`}
-                  className="bg-surface-container border border-outline rounded-[22px] p-4 flex items-center justify-between gap-4"
+                  className="sl-detail-card sl-pillar-enter bg-surface-container border border-outline rounded-[20px] p-4 flex items-center justify-between gap-4"
+                  style={{ animationDelay: `${i * 55}ms` }}
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-display text-[14px] tabular-nums">
+                  <div className="flex items-center gap-3.5">
+                    <span className="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-display text-[14px] tabular-nums shrink-0">
                       #{i + 1}
                     </span>
                     <div>
                       <h4 className="font-display text-[18px] font-extrabold uppercase text-on-surface">
                         {h.title}
                       </h4>
-                      <p className="font-body text-[12px] text-on-surface-variant">{h.desc}</p>
+                      <p className="font-body text-xs text-on-surface-variant">{h.desc}</p>
                     </div>
                   </div>
-                  <span className="font-display text-[20px] font-extrabold text-[#1D4ED8] tabular-nums">
+                  <span className="font-display text-[20px] font-extrabold text-[#1D4ED8] tabular-nums whitespace-nowrap">
                     {h.meta || '0 pts'}
                   </span>
                 </div>
               ))}
             </div>
           ) : (
-            emptyNotice('Awaiting Official School House Names & Verified Points', 'houses')
+            <div className="bg-surface-container border border-outline rounded-[20px] p-6 text-center">
+              <p className="font-body text-body-md text-on-surface-variant">
+                Official house standings will appear here after the next inter-house event.
+              </p>
+            </div>
           )}
         </div>
       );
@@ -640,10 +888,10 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
         <div className="flex flex-col gap-6">
           <div>
             <span className="font-label text-label-sm uppercase tracking-widest text-[#1D4ED8] font-semibold">
-              VERIFIED HONORS
+              Verified Honors
             </span>
-            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface">
-              STUDENT ACHIEVEMENT WALL
+            <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface mt-0.5">
+              Student Achievement Wall
             </h3>
           </div>
           {achs.length > 0 ? (
@@ -651,26 +899,33 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
               {achs.map((a, idx) => (
                 <div
                   key={`${a.title}-${idx}`}
-                  className="bg-surface-container border border-outline rounded-[22px] p-5"
+                  className="sl-detail-card sl-pillar-enter bg-surface-container border border-outline rounded-[20px] p-5"
+                  style={{ animationDelay: `${idx * 50}ms` }}
                 >
-                  <span className="font-label text-[10px] uppercase text-[#1D4ED8] font-semibold">
+                  <span className="font-label text-xs text-[#1D4ED8] font-medium tabular-nums">
                     {a.meta} · {a.date}
                   </span>
                   <h4 className="font-display text-[19px] font-extrabold uppercase text-on-surface mt-1">
                     {a.title}
                   </h4>
-                  <p className="font-body text-body-md text-on-surface-variant mt-1">{a.desc}</p>
+                  <p className="font-body text-body-md text-on-surface-variant mt-1.5 leading-relaxed">
+                    {a.desc}
+                  </p>
                 </div>
               ))}
             </div>
           ) : (
-            emptyNotice('Awaiting Authorized Student Achievement Publications', 'achievements')
+            <div className="bg-surface-container border border-outline rounded-[20px] p-6 text-center">
+              <p className="font-body text-body-md text-on-surface-variant">
+                Verified student honors and awards are published here each term.
+              </p>
+            </div>
           )}
         </div>
       );
     }
 
-    // Media Gallery
+    // Media Gallery with bright, low-fade photos
     const filtered = SL_GALLERY_ITEMS.filter(
       (g) => galleryFilter === 'All' || g.cat === galleryFilter
     );
@@ -678,10 +933,10 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-3">
           <span className="font-label text-label-sm uppercase tracking-widest text-[#1D4ED8] font-semibold">
-            AUTHENTIC PSM PHOTOGRAPHY
+            Authentic Campus Photography
           </span>
           <h3 className="font-display text-headline-lg-mobile sm:text-headline-lg uppercase text-on-surface">
-            STUDENT LIFE GALLERY
+            Student Life Gallery
           </h3>
           <div className="flex flex-wrap gap-1.5">
             {GALLERY_FILTERS.map((cat) => (
@@ -689,9 +944,9 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
                 key={cat}
                 type="button"
                 onClick={() => setGalleryFilter(cat)}
-                className={`px-3 py-1 rounded-full font-label text-[11px] uppercase cursor-pointer transition-colors ${
+                className={`px-3.5 py-1.5 rounded-lg font-label text-xs font-medium cursor-pointer transition-colors whitespace-nowrap ${
                   galleryFilter === cat
-                    ? 'bg-primary text-on-primary'
+                    ? 'bg-primary text-on-primary shadow-sm'
                     : 'bg-surface-container border border-outline text-on-surface hover:border-primary'
                 }`}
               >
@@ -700,27 +955,30 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
             ))}
           </div>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           {filtered.map((g, idx) => (
             <button
               key={`${g.caption}-${idx}`}
               type="button"
               onClick={() =>
-                onOpenGalleryLightbox(
-                  SL_GALLERY_ITEMS,
-                  SL_GALLERY_ITEMS.indexOf(g)
-                )
+                onOpenGalleryLightbox(SL_GALLERY_ITEMS, SL_GALLERY_ITEMS.indexOf(g))
               }
-              className="group relative h-44 sm:h-52 rounded-[22px] overflow-hidden border border-outline bg-surface-variant text-left cursor-zoom-in"
+              className="sl-pillar-card sl-pillar-enter group relative h-48 sm:h-56 rounded-[20px] overflow-hidden border border-outline bg-surface-variant text-left cursor-zoom-in"
+              style={{ animationDelay: `${Math.min(idx * 40, 280)}ms` }}
             >
               <ResilientImage
                 src={g.src}
                 alt={g.caption}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                className="w-full h-full object-cover"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-primary/90 to-transparent p-3">
-                <span className="font-label text-[10px] uppercase text-white/80 block">{g.cat}</span>
-                <p className="font-body text-[12px] text-white line-clamp-1">{g.caption}</p>
+              <div className="sl-pillar-scrim absolute inset-0" aria-hidden="true" />
+              <div className="absolute inset-x-0 bottom-0 z-10 p-3.5">
+                <span className="font-label text-[11px] text-white/85 block">
+                  {g.cat}
+                </span>
+                <p className="font-body text-[12.5px] font-medium text-white line-clamp-1">
+                  {g.caption}
+                </p>
               </div>
             </button>
           ))}
@@ -734,36 +992,38 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
     ...EXTRA_TABS,
   ];
 
+  const isFiltered = pillarFilter !== 'all';
+
   return (
-    <div id="student-life-section" className="w-full bg-surface">
+    <div id="student-life-section" className="scroll-mt-24 w-full bg-surface">
       {activeModule ? (
         <section aria-label="Student Life Module Details" className="w-full bg-surface min-h-[80vh]">
           <div className="bg-surface-container border-b border-outline">
-            <div className="max-w-[1260px] mx-auto px-4 md:px-8 py-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
+            <div className="max-w-[1260px] mx-auto px-4 md:px-8 py-3 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <button
                   type="button"
                   onClick={() => setActiveModule(null)}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-outline bg-surface font-label text-label-sm uppercase text-on-surface hover:border-primary transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-outline bg-surface font-label text-xs font-medium text-on-surface hover:border-primary hover:bg-surface-variant/60 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Student Life</span>
                 </button>
-                <span className="font-label text-label-sm uppercase tracking-widest text-[#1D4ED8] font-semibold hidden sm:inline">
-                  {activeModule.replace(/-/g, ' ')}
+                <span className="font-label text-xs text-on-surface-variant truncate hidden sm:inline">
+                  / {activeModule.replace(/-/g, ' ')}
                 </span>
               </div>
             </div>
-            <div className="max-w-[1260px] mx-auto px-4 md:px-8 pb-3 flex overflow-x-auto gap-2 no-scrollbar">
+            <div className="max-w-[1260px] mx-auto px-4 md:px-8 pb-3 flex overflow-x-auto gap-1.5 no-scrollbar">
               {allTabs.map((t) => (
                 <button
                   key={t.id}
                   type="button"
                   onClick={() => setActiveModule(t.id)}
-                  className={`shrink-0 px-3.5 py-1.5 rounded-full font-label text-[11px] uppercase transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`shrink-0 px-3.5 py-1.5 rounded-lg font-label text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                     t.id === activeModule
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface border border-outline text-on-surface hover:border-primary'
+                      ? 'bg-primary text-on-primary shadow-sm'
+                      : 'bg-surface border border-outline text-on-surface-variant hover:text-on-surface hover:border-primary'
                   }`}
                 >
                   {t.title}
@@ -771,276 +1031,378 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
               ))}
             </div>
           </div>
-          <div className="max-w-[1260px] mx-auto px-4 md:px-8 py-8 lg:py-10">
+          <div
+            key={activeModule}
+            className="sl-detail-enter max-w-[1260px] mx-auto px-4 md:px-8 py-8 lg:py-10"
+          >
             {renderDetailContent()}
           </div>
         </section>
       ) : (
         <section id="sl-main-view" aria-label="PSM Student Life" className="w-full bg-surface">
-          {/* 1. Student Life Hero */}
-          <div className="max-w-[1260px] mx-auto px-4 md:px-8 pt-6 pb-10 lg:py-12">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-              <div className="lg:col-span-5 flex flex-col items-start gap-4">
-                <div className="sl-reveal-1 flex items-center gap-2">
-                  <span className="w-8 h-[2px] bg-[#1D4ED8]" aria-hidden="true" />
-                  <span className="font-label text-label-sm uppercase tracking-widest text-primary font-semibold">
-                    LIFE AT PSM
-                  </span>
-                </div>
+          {/* 1. Redesigned Student Life Hero */}
+          <div className="relative overflow-hidden border-b border-outline bg-surface-container">
+            <div
+              className="psm-glow-primary pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-[#1D4ED8]/8 blur-3xl"
+              aria-hidden="true"
+            />
+            <div
+              className="psm-glow-secondary pointer-events-none absolute -bottom-24 right-0 w-96 h-96 rounded-full bg-[#0E7C47]/8 blur-3xl"
+              aria-hidden="true"
+            />
 
-                <h2 className="sl-reveal-2 font-display text-display-xl-mobile md:text-[42px] xl:text-[52px] font-black leading-[0.98] tracking-[-1.2px] uppercase text-on-surface text-balance">
-                  LIFE BEYOND CLASSROOMS.
-                </h2>
-
-                <p className="sl-reveal-3 font-body text-body-lg text-on-surface-variant max-w-prose leading-relaxed text-pretty">
-                  Discover a vibrant student environment where learning, sports, leadership,
-                  creativity and unforgettable experiences come together.
-                </p>
-
-                <div className="sl-reveal-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto pt-1">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      document
-                        .getElementById('sl-categories')
-                        ?.scrollIntoView({ behavior: 'smooth' })
-                    }
-                    className="group inline-flex items-center justify-center sm:justify-start gap-2 bg-primary text-on-primary rounded-full pl-6 pr-2 py-2 font-label text-label-lg transition-all duration-300 hover:bg-[#163B6B] hover:shadow-[0_12px_28px_rgba(15,41,74,0.2)] cursor-pointer whitespace-nowrap"
-                  >
-                    <span>Explore Activities</span>
-                    <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#1D4ED8] text-white transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                      <ArrowUpRight className="w-4 h-4" strokeWidth={2.2} />
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => openDetail('events-celebrations')}
-                    className="group inline-flex items-center justify-center sm:justify-start gap-2 bg-surface-container text-on-surface border border-outline rounded-full pl-6 pr-2 py-2 font-label text-label-lg transition-all duration-300 hover:border-primary hover:bg-surface-variant/60 cursor-pointer whitespace-nowrap"
-                  >
-                    <span>View Events</span>
-                    <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary transition-transform duration-300 group-hover:translate-x-0.5">
-                      <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="lg:col-span-7 relative">
-                <div className="relative pb-8 sm:pb-10 lg:pb-12 sm:pl-6 lg:pl-8">
-                  <div className="absolute top-3 right-3 sm:right-5 z-30 bg-primary text-white px-4 py-1.5 rounded-full shadow-[0_12px_28px_rgba(15,41,74,0.28)] border border-white/15">
-                    <span className="font-label text-label-sm uppercase tracking-widest font-semibold">
-                      SPORTS • CLUBS • EVENTS
+            <div className="relative max-w-[1260px] mx-auto px-4 md:px-8 py-8 lg:py-12">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                <div className="lg:col-span-5 flex flex-col items-start gap-4">
+                  <div className="sl-reveal-1 flex items-center gap-2.5">
+                    <span className="w-8 h-[2px] bg-[#0E7C47]" aria-hidden="true" />
+                    <span className="font-label text-label-sm uppercase tracking-widest text-primary font-semibold">
+                      Life at PSM
                     </span>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onOpenGalleryLightbox(SL_GALLERY_ITEMS, 0)}
-                    className="group relative block w-full h-[260px] sm:h-[340px] lg:h-[380px] rounded-[22px] overflow-hidden bg-surface-variant shadow-[0_24px_56px_rgba(15,41,74,0.14)] border border-outline cursor-zoom-in"
-                  >
-                    <ResilientImage
-                      src={PSM_IMAGES.schoolActivity}
-                      alt="PSM Student Activities — Mirpurkhas"
-                      className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                    />
-                  </button>
+                  <h2 className="sl-reveal-2 font-display text-[36px] sm:text-[44px] xl:text-[52px] font-black leading-[0.98] tracking-[-1.2px] uppercase text-on-surface text-balance">
+                    Life Beyond Classrooms.
+                  </h2>
 
-                  <button
-                    type="button"
-                    onClick={() => onOpenGalleryLightbox(SL_GALLERY_ITEMS, 1)}
-                    className="group hidden sm:block absolute left-0 bottom-0 z-20 w-[40%] max-w-[240px] h-[136px] lg:h-[156px] rounded-[22px] overflow-hidden bg-surface-container p-1.5 shadow-[0_20px_48px_rgba(13,13,13,0.18)] border border-outline cursor-zoom-in"
-                  >
-                    <div className="w-full h-full rounded-[16px] overflow-hidden">
-                      <ResilientImage
-                        src={PSM_IMAGES.studentsCampus}
-                        alt="PSM Students & Athletics"
-                        className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                      />
-                    </div>
-                  </button>
+                  <p className="sl-reveal-3 font-body text-body-lg text-on-surface-variant max-w-prose leading-relaxed text-pretty">
+                    Sports, leadership, clubs, residential life, and annual events shaping confident
+                    students across campus.
+                  </p>
 
-                  <button
-                    type="button"
-                    onClick={() => onOpenGalleryLightbox(SL_GALLERY_ITEMS, 2)}
-                    className="group hidden sm:block absolute right-6 lg:right-8 -bottom-2 z-20 w-[35%] max-w-[210px] h-[120px] lg:h-[138px] rounded-[22px] overflow-hidden bg-surface-container p-1.5 shadow-[0_20px_48px_rgba(13,13,13,0.18)] border border-outline cursor-zoom-in"
-                  >
-                    <div className="w-full h-full rounded-[16px] overflow-hidden">
-                      <ResilientImage
-                        src={PSM_IMAGES.visit}
-                        alt="PSM STREAM & School Events"
-                        className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                      />
-                    </div>
-                  </button>
-
-                  <div className="grid grid-cols-2 gap-2 mt-2 sm:hidden">
+                  <div className="sl-reveal-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto pt-1">
                     <button
                       type="button"
-                      onClick={() => onOpenGalleryLightbox(SL_GALLERY_ITEMS, 1)}
-                      className="h-24 rounded-[16px] overflow-hidden bg-surface-container border border-outline"
+                      onClick={() =>
+                        document
+                          .getElementById('sl-categories')
+                          ?.scrollIntoView({ behavior: 'smooth' })
+                      }
+                      className="psm-cta-shine group inline-flex items-center justify-center sm:justify-start gap-2.5 bg-primary text-on-primary rounded-full pl-6 pr-2 py-2 font-label text-label-lg transition-all duration-300 hover:bg-[#163B6B] hover:shadow-[0_14px_30px_rgba(15,41,74,0.24)] cursor-pointer whitespace-nowrap"
                     >
-                      <ResilientImage src={PSM_IMAGES.studentsCampus} alt="PSM Students & Sports" />
+                      <span>Explore 10 Pillars</span>
+                      <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#0E7C47] text-white transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                        <ArrowUpRight className="w-4 h-4" strokeWidth={2.2} />
+                      </span>
                     </button>
+
                     <button
                       type="button"
-                      onClick={() => onOpenGalleryLightbox(SL_GALLERY_ITEMS, 2)}
-                      className="h-24 rounded-[16px] overflow-hidden bg-surface-container border border-outline"
+                      onClick={() => openDetail('events-calendar')}
+                      className="group inline-flex items-center justify-center sm:justify-start gap-2.5 bg-surface text-on-surface border border-outline rounded-full pl-6 pr-2 py-2 font-label text-label-lg transition-all duration-300 hover:border-primary hover:bg-surface-variant/60 cursor-pointer whitespace-nowrap"
                     >
-                      <ResilientImage src={PSM_IMAGES.visit} alt="PSM School Events" />
+                      <span>Events Calendar</span>
+                      <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary transition-transform duration-300 group-hover:translate-x-0.5">
+                        <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
+                      </span>
                     </button>
+                  </div>
+
+                  {/* Clean Animated Metrics Strip */}
+                  <div className="sl-reveal-3 grid grid-cols-4 gap-3 w-full pt-4 mt-1 border-t border-outline">
+                    <div>
+                      <span className="font-display text-[22px] sm:text-[26px] font-black text-primary leading-none tabular-nums block">
+                        <AnimatedStat target={10} durationMs={900} />
+                      </span>
+                      <span className="font-body text-[11px] sm:text-xs text-on-surface-variant mt-1 block">
+                        Pillars
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-display text-[22px] sm:text-[26px] font-black text-primary leading-none tabular-nums block">
+                        <AnimatedStat target={11} durationMs={1000} />
+                      </span>
+                      <span className="font-body text-[11px] sm:text-xs text-on-surface-variant mt-1 block">
+                        Sports
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-display text-[22px] sm:text-[26px] font-black text-primary leading-none tabular-nums block">
+                        <AnimatedStat target={4} durationMs={850} />
+                      </span>
+                      <span className="font-body text-[11px] sm:text-xs text-on-surface-variant mt-1 block">
+                        Hostels
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-display text-[22px] sm:text-[26px] font-black text-[#0E7C47] leading-none tabular-nums block">
+                        <AnimatedStat target={20} suffix="+" durationMs={1100} />
+                      </span>
+                      <span className="font-body text-[11px] sm:text-xs text-on-surface-variant mt-1 block">
+                        Events
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bright, Unfaded Floating Photo Collage */}
+                <div className="lg:col-span-7 relative">
+                  <div className="relative pb-6 sm:pb-12 sm:pl-6 lg:pl-8">
+                    <button
+                      type="button"
+                      onClick={() => onOpenGalleryLightbox(SL_GALLERY_ITEMS, 4)}
+                      className="sl-hero-float-main psm-img-zoom group relative block w-full h-[260px] sm:h-[350px] lg:h-[400px] rounded-[24px] overflow-hidden bg-surface-variant shadow-[0_24px_56px_rgba(15,41,74,0.16)] border border-outline cursor-zoom-in"
+                    >
+                      <ResilientImage
+                        src={PSM_IMAGES.schoolActivity}
+                        alt="PSM Student Activities — Mirpurkhas"
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onOpenGalleryLightbox(SL_GALLERY_ITEMS, 5)}
+                      className="sl-hero-float-a psm-img-zoom group hidden sm:block absolute left-0 bottom-0 z-20 w-[39%] max-w-[238px] h-[142px] lg:h-[160px] rounded-[20px] overflow-hidden bg-surface-container p-1.5 shadow-[0_20px_48px_rgba(13,13,13,0.18)] border border-outline cursor-zoom-in"
+                    >
+                      <div className="w-full h-full rounded-[14px] overflow-hidden">
+                        <ResilientImage
+                          src={PSM_IMAGES.studentsCampus}
+                          alt="PSM Students and Athletics"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onOpenGalleryLightbox(SL_GALLERY_ITEMS, 6)}
+                      className="sl-hero-float-b psm-img-zoom group hidden sm:block absolute right-6 lg:right-8 -bottom-2 z-20 w-[34%] max-w-[210px] h-[126px] lg:h-[144px] rounded-[20px] overflow-hidden bg-surface-container p-1.5 shadow-[0_20px_48px_rgba(13,13,13,0.18)] border border-outline cursor-zoom-in"
+                    >
+                      <div className="w-full h-full rounded-[14px] overflow-hidden">
+                        <ResilientImage
+                          src={PSM_IMAGES.visit}
+                          alt="PSM STREAM Exhibition and School Events"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    </button>
+
+                    <div className="grid grid-cols-2 gap-2.5 mt-2.5 sm:hidden">
+                      <button
+                        type="button"
+                        onClick={() => onOpenGalleryLightbox(SL_GALLERY_ITEMS, 5)}
+                        className="h-24 rounded-[16px] overflow-hidden bg-surface-container border border-outline"
+                      >
+                        <ResilientImage
+                          src={PSM_IMAGES.studentsCampus}
+                          alt="PSM Students and Sports"
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenGalleryLightbox(SL_GALLERY_ITEMS, 6)}
+                        className="h-24 rounded-[16px] overflow-hidden bg-surface-container border border-outline"
+                      >
+                        <ResilientImage
+                          src={PSM_IMAGES.visit}
+                          alt="PSM School Events"
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* 2. 10 Alternating Editorial Cards */}
-          <div id="sl-categories" className="bg-surface-container border-y border-outline">
-            <div className="max-w-[1260px] mx-auto px-4 md:px-8 py-9 lg:py-11">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
-                <div className="flex flex-col gap-0.5">
+          {/* 2. 10 Pillars of Student Life — Bright, Low-Fade Editorial Grid */}
+          <div id="sl-categories" className="scroll-mt-24 bg-surface border-b border-outline">
+            <div className="max-w-[1260px] mx-auto px-4 md:px-8 py-10 lg:py-14">
+              <ScrollReveal className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7">
+                <div className="flex flex-col gap-1">
                   <span className="font-label text-label-sm uppercase tracking-widest text-[#1D4ED8] font-semibold">
-                    10 PILLARS OF STUDENT LIFE
+                    10 Pillars of Student Life
                   </span>
-                  <h2 className="font-display text-headline-lg-mobile sm:text-[32px] font-extrabold uppercase text-on-surface">
-                    EXPLORE STUDENT LIFE
+                  <h2 className="font-display text-headline-lg-mobile sm:text-[34px] font-extrabold uppercase text-on-surface leading-tight">
+                    Explore Student Life
                   </h2>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5">
-                {SL_CATEGORIES.map((cat, idx) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => openDetail(cat.id)}
-                    className={`${cat.span} group relative text-left bg-surface border border-outline rounded-[22px] overflow-hidden shadow-sm hover:border-[#1D4ED8] hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(15,41,74,0.1)] transition-all duration-300 flex flex-col justify-end ${cat.h} cursor-pointer`}
-                  >
-                    <ResilientImage
-                      src={cat.img}
-                      alt={cat.title}
-                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-primary/95 via-primary/55 to-primary/10" />
-                    <div className="relative z-10 p-4 flex items-end justify-between gap-3 w-full">
-                      <div className="min-w-0">
-                        <span className="font-label text-[10px] uppercase tracking-widest text-white/75 font-semibold block tabular-nums">
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <h3 className="font-display text-[17px] sm:text-[19px] font-extrabold uppercase text-white leading-tight">
-                          {cat.title}
-                        </h3>
-                        <p className="font-body text-[12px] text-white/80 line-clamp-1 mt-0.5">
-                          {cat.desc}
-                        </p>
-                      </div>
-                      <span
-                        className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full bg-[#1D4ED8] text-white transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                        aria-hidden="true"
+                {/* Interactive Filter Tabs */}
+                <div
+                  role="tablist"
+                  aria-label="Filter student life pillars"
+                  className="inline-flex flex-wrap items-center gap-1 p-1 bg-surface-container border border-outline rounded-xl self-start md:self-auto"
+                >
+                  {PILLAR_GROUP_TABS.map((tab) => {
+                    const active = pillarFilter === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setPillarFilter(tab.key)}
+                        className={`px-3 py-1.5 rounded-lg font-label text-xs font-medium transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                          active
+                            ? 'bg-primary text-on-primary shadow-sm'
+                            : 'text-on-surface-variant hover:text-on-surface hover:bg-surface'
+                        }`}
                       >
-                        <ArrowRight className="w-4 h-4" />
-                      </span>
-                    </div>
-                  </button>
-                ))}
+                        {tab.label}{' '}
+                        <span className={`tabular-nums ${active ? 'text-white/75' : 'text-on-surface-variant/70'}`}>
+                          {pillarCounts[tab.key]}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </ScrollReveal>
+
+              <div
+                key={pillarFilter}
+                className={
+                  isFiltered
+                    ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'
+                    : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4'
+                }
+              >
+                {visiblePillars.map((cat, idx) => {
+                  const overallIndex = SL_CATEGORIES.findIndex((item) => item.id === cat.id);
+                  const heightClass = isFiltered
+                    ? 'h-60 sm:h-64'
+                    : PILLAR_HEIGHT_MAP[cat.id] || cat.h;
+                  const spanClass = isFiltered ? '' : cat.span;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => openDetail(cat.id)}
+                      style={{ animationDelay: `${idx * 45}ms` }}
+                      className={`${spanClass} ${heightClass} sl-pillar-card sl-pillar-enter group relative text-left bg-surface-container border border-outline hover:border-[#0E7C47]/60 rounded-[22px] shadow-[0_6px_20px_-14px_rgba(15,41,74,0.2)] flex flex-col justify-end cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2`}
+                    >
+                      <ResilientImage
+                        src={cat.img}
+                        alt={cat.title}
+                        className={`absolute inset-0 w-full h-full object-cover ${PILLAR_POSITION_MAP[cat.id] || 'object-center'}`}
+                      />
+                      {/* Low-fade scrim: keeps top 58%+ of the photo crystal clear and vibrant */}
+                      <div className="sl-pillar-scrim absolute inset-0" aria-hidden="true" />
+
+                      <div className="relative z-10 p-4 sm:p-5 flex items-end justify-between gap-3 w-full">
+                        <div className="min-w-0">
+                          <span className="font-label text-[11px] text-white/90 font-medium block tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+                            {String(overallIndex + 1).padStart(2, '0')} · {getPillarLabel(cat.id)}
+                          </span>
+                          <h3 className="font-display text-[18px] sm:text-[20px] font-extrabold uppercase text-white leading-tight drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)] mt-0.5">
+                            {cat.title}
+                          </h3>
+                          <p className="font-body text-[12.5px] text-white/90 line-clamp-1 mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+                            {cat.desc}
+                          </p>
+                        </div>
+                        <span
+                          className="sl-pillar-arrow inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-full bg-white text-primary shadow-md"
+                          aria-hidden="true"
+                        >
+                          <ArrowUpRight className="w-4 h-4" strokeWidth={2.4} />
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
 
           {/* 3. Interactive Hubs Banner */}
-          <div className="bg-primary text-white">
-            <div className="max-w-[1260px] mx-auto px-4 md:px-8 py-9 lg:py-11">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                <div className="lg:col-span-6 flex flex-col items-start gap-3">
-                  <span className="font-label text-label-sm uppercase tracking-widest text-white/75 font-semibold">
-                    CAMPUS HUBS &amp; ARCHIVES
+          <div className="relative overflow-hidden bg-primary text-white">
+            <div
+              className="psm-glow-primary pointer-events-none absolute -top-28 right-0 w-96 h-96 rounded-full bg-[#1D4ED8]/25 blur-3xl"
+              aria-hidden="true"
+            />
+            <div
+              className="psm-glow-secondary pointer-events-none absolute -bottom-24 -left-16 w-80 h-80 rounded-full bg-[#0E7C47]/22 blur-3xl"
+              aria-hidden="true"
+            />
+
+            <div className="relative max-w-[1260px] mx-auto px-4 md:px-8 py-10 lg:py-14">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <ScrollReveal variant="left" className="lg:col-span-6 flex flex-col items-start gap-4">
+                  <span className="font-label text-label-sm uppercase tracking-widest text-white/80 font-semibold">
+                    Campus Hubs &amp; Archives
                   </span>
-                  <h2 className="font-display text-headline-lg-mobile sm:text-[34px] font-extrabold leading-tight uppercase text-white">
-                    CHALLENGE YOUR POTENTIAL.
+                  <h2 className="font-display text-headline-lg-mobile sm:text-[36px] font-extrabold leading-tight uppercase text-white text-balance">
+                    Challenge Your Potential.
                   </h2>
-                  <p className="font-body text-body-md text-white/85 text-pretty">
-                    Explore upcoming school events on the interactive calendar, follow verified
-                    House standings, browse competition archives, and view authentic PSM student
-                    life photography.
+                  <p className="font-body text-body-md text-white/85 max-w-xl leading-relaxed">
+                    Check upcoming dates on the school calendar and browse real campus photography.
                   </p>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full pt-1">
                     <button
                       type="button"
                       onClick={() => openDetail('events-calendar')}
-                      className="text-left p-3 rounded-[16px] bg-white/10 border border-white/15 hover:bg-white/20 transition-colors cursor-pointer"
+                      className="sl-hub-tile text-left p-5 rounded-[18px] bg-white/10 border border-white/15 hover:bg-white/16 hover:border-white/30 cursor-pointer flex items-start justify-between gap-3"
                     >
-                      <span className="font-label text-[10px] uppercase tracking-widest text-white/70 block">
-                        Interactive
-                      </span>
-                      <span className="font-display text-[14px] font-extrabold uppercase text-white">
-                        Events Calendar
-                      </span>
+                      <div>
+                        <CalendarDays className="sl-hub-icon w-5 h-5 text-[#93C5FD] mb-2.5" />
+                        <span className="font-display text-[16px] font-extrabold uppercase text-white block">
+                          Events Calendar
+                        </span>
+                      </div>
+                      <ArrowUpRight className="w-4 h-4 text-white/70 shrink-0" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => openDetail('school-houses')}
-                      className="text-left p-3 rounded-[16px] bg-white/10 border border-white/15 hover:bg-white/20 transition-colors cursor-pointer"
-                    >
-                      <span className="font-label text-[10px] uppercase tracking-widest text-white/70 block">
-                        Verified
-                      </span>
-                      <span className="font-display text-[14px] font-extrabold uppercase text-white">
-                        House Leaderboard
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openDetail('achievement-wall')}
-                      className="text-left p-3 rounded-[16px] bg-white/10 border border-white/15 hover:bg-white/20 transition-colors cursor-pointer"
-                    >
-                      <span className="font-label text-[10px] uppercase tracking-widest text-white/70 block">
-                        Honors
-                      </span>
-                      <span className="font-display text-[14px] font-extrabold uppercase text-white">
-                        Achievement Wall
-                      </span>
-                    </button>
+
                     <button
                       type="button"
                       onClick={() => openDetail('media-gallery')}
-                      className="text-left p-3 rounded-[16px] bg-[#1D4ED8] border border-white/20 hover:bg-[#2563EB] transition-colors cursor-pointer"
+                      className="sl-hub-tile text-left p-5 rounded-[18px] bg-[#0E7C47] border border-white/20 hover:bg-[#0b683c] cursor-pointer flex items-start justify-between gap-3"
                     >
-                      <span className="font-label text-[10px] uppercase tracking-widest text-white/80 block">
-                        Photos &amp; Video
-                      </span>
-                      <span className="font-display text-[14px] font-extrabold uppercase text-white">
-                        Media Gallery
-                      </span>
+                      <div>
+                        <Images className="sl-hub-icon w-5 h-5 text-white mb-2.5" />
+                        <span className="font-label text-[11px] text-white/85 block">
+                          Photos
+                        </span>
+                        <span className="font-display text-[16px] font-extrabold uppercase text-white">
+                          Media Gallery
+                        </span>
+                      </div>
+                      <ArrowUpRight className="w-4 h-4 text-white shrink-0" />
                     </button>
                   </div>
-                </div>
+                </ScrollReveal>
 
-                <div className="lg:col-span-6 grid grid-cols-2 gap-3">
+                <ScrollReveal variant="right" delayMs={100} className="lg:col-span-6 grid grid-cols-2 gap-3.5">
                   <button
                     type="button"
-                    onClick={() => onOpenGalleryLightbox(SL_GALLERY_ITEMS, 3)}
-                    className="group h-40 sm:h-48 rounded-[22px] overflow-hidden border border-white/15 cursor-zoom-in"
+                    onClick={() => onOpenGalleryLightbox(SL_GALLERY_ITEMS, 7)}
+                    className="sl-pillar-card group relative h-52 sm:h-64 rounded-[22px] overflow-hidden border border-white/20 cursor-zoom-in text-left"
                   >
                     <ResilientImage
                       src={PSM_IMAGES.incubation}
                       alt="PSM Collaborative Student Projects"
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="w-full h-full object-cover"
                     />
+                    <div className="sl-pillar-scrim absolute inset-0" aria-hidden="true" />
+                    <div className="absolute inset-x-0 bottom-0 z-10 p-3.5">
+                      <span className="font-body text-[12px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+                        Collaborative Workshops
+                      </span>
+                    </div>
                   </button>
+
                   <button
                     type="button"
-                    onClick={() => onOpenGalleryLightbox(SL_GALLERY_ITEMS, 4)}
-                    className="group h-40 sm:h-48 rounded-[22px] overflow-hidden border border-white/15 cursor-zoom-in"
+                    onClick={() => onOpenGalleryLightbox(SL_GALLERY_ITEMS, 8)}
+                    className="sl-pillar-card group relative h-52 sm:h-64 rounded-[22px] overflow-hidden border border-white/20 cursor-zoom-in text-left sm:translate-y-4"
                   >
                     <ResilientImage
                       src={PSM_IMAGES.huawei}
-                      alt="PSM ICT & Olympiad Cohort"
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      alt="PSM ICT and Olympiad Cohort"
+                      className="w-full h-full object-cover"
                     />
+                    <div className="sl-pillar-scrim absolute inset-0" aria-hidden="true" />
+                    <div className="absolute inset-x-0 bottom-0 z-10 p-3.5">
+                      <span className="font-body text-[12px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+                        ICT &amp; Olympiad Cohort
+                      </span>
+                    </div>
                   </button>
-                </div>
+                </ScrollReveal>
               </div>
             </div>
           </div>
@@ -1062,7 +1424,7 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
             <div className="flex items-start justify-between gap-4 border-b border-outline pb-3">
               <div>
                 <span className="font-label text-label-sm uppercase text-[#1D4ED8] font-semibold">
-                  PSM ADMINISTRATION • BACKEND CMS
+                  PSM Administration
                 </span>
                 <h3
                   id="sl-admin-title"
@@ -1082,7 +1444,10 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label className="font-label text-label-sm uppercase text-on-surface-variant" htmlFor="sl-admin-module">
+              <label
+                className="font-label text-label-sm uppercase text-on-surface-variant"
+                htmlFor="sl-admin-module"
+              >
                 Module:
               </label>
               <select

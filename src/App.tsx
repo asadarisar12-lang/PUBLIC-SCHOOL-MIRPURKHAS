@@ -65,29 +65,41 @@ const NAV_ID_TO_ROUTE: Record<NavSectionId, PageRoute> = {
   'psm-premium-footer': 'home',
 };
 
-function parseRouteFromHash(): PageRoute {
-  const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-  if (
-    hash === 'home' ||
-    hash === 'about' ||
-    hash === 'academics' ||
-    hash === 'departments' ||
-    hash === 'faculty' ||
-    hash === 'facilities' ||
-    hash === 'student-life' ||
-    hash === 'xcubator' ||
-    hash === 'gallery' ||
-    hash === 'resources' ||
-    hash === 'community'
-  ) {
-    return hash;
+const ACTIVE_ROUTE_KEY = 'psm_active_route';
+
+const VALID_ROUTES: readonly PageRoute[] = [
+  'home',
+  'about',
+  'academics',
+  'departments',
+  'faculty',
+  'facilities',
+  'student-life',
+  'xcubator',
+  'gallery',
+  'resources',
+  'community',
+];
+
+function isValidRoute(value: string): value is PageRoute {
+  return (VALID_ROUTES as readonly string[]).includes(value);
+}
+
+function getInitialRoute(): PageRoute {
+  const hash = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
+  if (isValidRoute(hash)) return hash;
+  try {
+    const saved = window.sessionStorage.getItem(ACTIVE_ROUTE_KEY)?.toLowerCase() ?? '';
+    if (isValidRoute(saved)) return saved;
+  } catch {
+    // Ignore storage errors in restricted iframes
   }
   return 'home';
 }
 
 export default function App() {
   const [departments, setDepartments] = useState<Department[]>(() => loadDepartments());
-  const [activePage, setActivePage] = useState<PageRoute>(() => parseRouteFromHash());
+  const [activePage, setActivePage] = useState<PageRoute>(() => getInitialRoute());
   const [facultyDeptFilter, setFacultyDeptFilter] = useState<string>('all');
   const [scrollProgress, setScrollProgress] = useState(0);
   const [introVisible, setIntroVisible] = useState(false);
@@ -97,32 +109,45 @@ export default function App() {
   const introTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const onHashChange = () => {
+    try {
+      window.sessionStorage.setItem(ACTIVE_ROUTE_KEY, activePage);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [activePage]);
+
+  useEffect(() => {
+    const applyRouteFromLocation = () => {
       const rawHash = window.location.hash.replace(/^#\/?/, '').trim();
       const lower = rawHash.toLowerCase();
-      const isRoute =
-        lower === '' ||
-        lower === 'home' ||
-        lower === 'about' ||
-        lower === 'academics' ||
-        lower === 'departments' ||
-        lower === 'faculty' ||
-        lower === 'facilities' ||
-        lower === 'student-life' ||
-        lower === 'xcubator' ||
-        lower === 'gallery' ||
-        lower === 'resources' ||
-        lower === 'community';
 
-      if (isRoute) {
-        setActivePage(parseRouteFromHash());
+      if (isValidRoute(lower)) {
+        setActivePage(lower);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (rawHash && document.getElementById(rawHash)) {
         scrollToSectionId(rawHash);
       }
+      // Deliberately ignore empty or unrecognized hashes so users are never
+      // kicked back to the Home screen automatically.
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+
+    const onPopState = (event: PopStateEvent) => {
+      const stateRoute =
+        event.state && typeof event.state.route === 'string' ? event.state.route : '';
+      if (isValidRoute(stateRoute)) {
+        setActivePage(stateRoute);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      applyRouteFromLocation();
+    };
+
+    window.addEventListener('hashchange', applyRouteFromLocation);
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('hashchange', applyRouteFromLocation);
+      window.removeEventListener('popstate', onPopState);
+    };
   }, []);
 
   useEffect(() => {
@@ -168,9 +193,18 @@ export default function App() {
   const navigateToPage = useCallback((route: PageRoute, scrollTargetId?: string) => {
     setActivePage(route);
     setScrollProgress(0);
+    try {
+      window.sessionStorage.setItem(ACTIVE_ROUTE_KEY, route);
+    } catch {
+      // Ignore storage errors
+    }
     const nextHash = route === 'home' ? '#home' : `#${route}`;
     if (window.location.hash !== nextHash) {
-      window.history.pushState(null, '', nextHash);
+      try {
+        window.history.pushState({ route }, '', nextHash);
+      } catch {
+        // Ignore history restrictions inside sandboxed iframes
+      }
     }
 
     if (scrollTargetId) {
@@ -244,7 +278,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+    <div className="min-h-screen flex flex-col overflow-x-clip bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
       <IntroOverlay visible={introVisible} />
 
       <Header

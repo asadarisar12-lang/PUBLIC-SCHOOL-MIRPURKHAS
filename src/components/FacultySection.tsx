@@ -1,65 +1,39 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { lockBodyScroll } from '../utils/scrollLock';
 import {
   ArrowUpRight,
   Award,
   BookOpen,
+  Building2,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
   GraduationCap,
-  Layers,
+  LayoutGrid,
+  List,
   Phone,
   Search,
-  Sparkles,
   Users,
   X,
 } from 'lucide-react';
 import {
   DEFAULT_DEPARTMENTS,
+  FacultyCampus,
   FacultyCategory,
   FacultyMember,
-  PSM_CAMPUS_PHOTOS,
   PSM_FACULTY_DIRECTORY,
-  PSM_IMAGES,
-  PSM_SCHOOL_INFO,
 } from '../data/psmData';
-import { ResilientImage } from './ResilientImage';
+import { lockBodyScroll } from '../utils/scrollLock';
 import { AnimatedStat, ScrollReveal } from './ScrollReveal';
 
 interface FacultySectionProps {
   initialDepartmentSlug?: string;
 }
 
-const ROLE_TABS: { id: 'all' | FacultyCategory; label: string }[] = [
-  { id: 'all', label: 'All Published Faculty' },
-  { id: 'leadership', label: 'Leadership & HODs' },
-  { id: 'specialist', label: 'Coordinators & Specialists' },
-  { id: 'primary', label: 'Elementary & Primary' },
+const CAMPUS_TABS: { id: 'all' | FacultyCampus; label: string }[] = [
+  { id: 'all', label: 'All Campuses' },
+  { id: 'Senior', label: 'Senior (VIII–XII)' },
+  { id: 'Junior', label: 'Junior (Prep–VII)' },
 ];
-
-const DEPT_BANNER_MAP: Record<string, string> = {
-  administration: PSM_IMAGES.maingate,
-  mathematics: PSM_IMAGES.academic1,
-  'computer-science-it': PSM_CAMPUS_PHOTOS.roboticsLab,
-  physics: PSM_IMAGES.visit,
-  chemistry: PSM_IMAGES.academic2,
-  biology: PSM_IMAGES.academic2,
-  english: PSM_CAMPUS_PHOTOS.library,
-  sindhi: PSM_CAMPUS_PHOTOS.hostel,
-  urdu: PSM_CAMPUS_PHOTOS.library,
-  'pakistan-studies': PSM_IMAGES.maingate,
-  art: PSM_IMAGES.incubation,
-  islamiyat: PSM_IMAGES.academic1,
-  ethics: PSM_IMAGES.admissions,
-  'physical-education': PSM_CAMPUS_PHOTOS.sportsGround,
-  science: PSM_CAMPUS_PHOTOS.roboticsLab,
-};
-
-function getBannerForDept(slug: string): string {
-  return DEPT_BANNER_MAP[slug] || PSM_IMAGES.maingate;
-}
 
 function getInitials(name: string): string {
   const cleaned = name
@@ -72,12 +46,87 @@ function getInitials(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+function getShortRole(member: FacultyMember): string {
+  if (member.departmentSlug === 'administration') return 'Principal';
+  if (member.departmentSlug === 'library') return 'Library Head';
+  if (member.isHod) return 'Head of Department';
+  const d = member.designation.toLowerCase();
+  if (d.includes('coordinator')) return 'Coordinator';
+  if (d.includes('lecturer')) return 'Lecturer';
+  if (d.includes('pst')) return 'Primary Teacher';
+  if (d.includes('est')) return 'Elementary Teacher';
+  return 'Subject Specialist';
+}
+
+function getShortDept(dept: string): string {
+  if (dept === 'Physical Education, Health & Sports Science') return 'Sports & PE';
+  return dept;
+}
+
+function getWingLabel(member: FacultyMember): string {
+  if (member.departmentSlug === 'administration') return 'Executive';
+  if (member.departmentSlug === 'library') return 'Both Campuses';
+  const combined = `${member.designation} ${member.extraRole || ''}`.toLowerCase();
+  if (combined.includes('primary') || combined.includes('pst')) return 'Primary';
+  if (combined.includes('elementary') || combined.includes('est')) return 'Elementary';
+  if (combined.includes('lecturer')) return 'Higher Sec.';
+  return 'Secondary';
+}
+
+function getCampusBadge(campus?: FacultyCampus): string {
+  if (campus === 'Both') return 'Senior & Junior';
+  if (campus === 'Senior') return 'Senior · VIII–XII';
+  if (campus === 'Junior') return 'Junior · Prep–VII';
+  return 'PSM Campus';
+}
+
+function extractPhone(extraRole?: string): string | null {
+  if (!extraRole) return null;
+  const match = extraRole.match(/\+92[\s\d]{9,14}/);
+  return match ? match[0].trim() : null;
+}
+
+function getAvatarTone(member: FacultyMember): string {
+  if (member.departmentSlug === 'administration') {
+    return 'bg-gradient-to-br from-primary via-[#163B6B] to-accent text-white';
+  }
+  if (member.isHod) {
+    return 'bg-gradient-to-br from-primary to-[#1D4ED8] text-white';
+  }
+  if (member.category === 'primary') {
+    return 'bg-gradient-to-br from-accent to-[#0A5A34] text-white';
+  }
+  return 'bg-gradient-to-br from-[#2B4366] to-primary text-white';
+}
+
+function getDeptSummary(member: FacultyMember): string {
+  if (member.departmentSlug === 'administration') {
+    return 'Leads academic standards, faculty supervision, and campus governance from Prep to Class XII.';
+  }
+  if (member.departmentSlug === 'library') {
+    return 'Manages the Central Library print collection, reference wings, and student study spaces across both campuses.';
+  }
+  if (member.departmentSlug === 'social-studies') {
+    return 'Builds civic awareness, geography, history, and global understanding for Elementary Wing learners.';
+  }
+  const dept = DEFAULT_DEPARTMENTS.find((d) => d.slug === member.departmentSlug);
+  return dept
+    ? dept.desc
+    : `Teaches and mentors students in ${member.department} at PSM Mirpurkhas.`;
+}
+
 export function FacultySection({ initialDepartmentSlug = 'all' }: FacultySectionProps) {
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | FacultyCategory>('all');
+  const [campusFilter, setCampusFilter] = useState<'all' | FacultyCampus>('all');
   const [deptFilter, setDeptFilter] = useState<string>(initialDepartmentSlug);
+  const [groupMode, setGroupMode] = useState<'role' | 'department'>('role');
   const [selectedMember, setSelectedMember] = useState<FacultyMember | null>(null);
   const [closingModal, setClosingModal] = useState(false);
+
+  useEffect(() => {
+    setDeptFilter(initialDepartmentSlug || 'all');
+  }, [initialDepartmentSlug]);
 
   const closeModalSmooth = useCallback(() => {
     if (closingModal) return;
@@ -85,52 +134,122 @@ export function FacultySection({ initialDepartmentSlug = 'all' }: FacultySection
     window.setTimeout(() => {
       setClosingModal(false);
       setSelectedMember(null);
-    }, 220);
+    }, 200);
   }, [closingModal]);
 
   const deptOptions = useMemo(() => {
-    const map = new Map<string, string>();
+    const map = new Map<string, { slug: string; name: string; count: number }>();
     PSM_FACULTY_DIRECTORY.forEach((f) => {
-      if (!map.has(f.departmentSlug)) {
-        map.set(f.departmentSlug, f.department);
+      const existing = map.get(f.departmentSlug);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        map.set(f.departmentSlug, {
+          slug: f.departmentSlug,
+          name: getShortDept(f.department),
+          count: 1,
+        });
       }
     });
-    return Array.from(map.entries()).map(([slug, name]) => ({ slug, name }));
+    return Array.from(map.values());
   }, []);
+
+  const roleTabs = useMemo(() => {
+    const byCampus =
+      campusFilter === 'all'
+        ? PSM_FACULTY_DIRECTORY
+        : PSM_FACULTY_DIRECTORY.filter((f) => f.campus === campusFilter || f.campus === 'Both');
+    return [
+      { id: 'all' as const, label: 'All', count: byCampus.length },
+      {
+        id: 'leadership' as const,
+        label: 'Leadership',
+        count: byCampus.filter((f) => f.category === 'leadership').length,
+      },
+      {
+        id: 'specialist' as const,
+        label: 'Specialists',
+        count: byCampus.filter((f) => f.category === 'specialist').length,
+      },
+      {
+        id: 'primary' as const,
+        label: 'Primary',
+        count: byCampus.filter((f) => f.category === 'primary').length,
+      },
+    ];
+  }, [campusFilter]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return PSM_FACULTY_DIRECTORY.filter((f) => {
       if (roleFilter !== 'all' && f.category !== roleFilter) return false;
+      if (campusFilter !== 'all' && f.campus !== campusFilter && f.campus !== 'Both') return false;
       if (deptFilter !== 'all' && f.departmentSlug !== deptFilter) return false;
       if (!q) return true;
       return (
         f.name.toLowerCase().includes(q) ||
         f.designation.toLowerCase().includes(q) ||
         f.department.toLowerCase().includes(q) ||
-        (f.extraRole && f.extraRole.toLowerCase().includes(q))
+        (f.extraRole ? f.extraRole.toLowerCase().includes(q) : false)
       );
     });
-  }, [query, roleFilter, deptFilter]);
+  }, [query, roleFilter, campusFilter, deptFilter]);
+
+  const showGroupedByRole =
+    groupMode === 'role' &&
+    roleFilter === 'all' &&
+    deptFilter === 'all' &&
+    query.trim() === '';
+
+  const leadershipGroup = useMemo(
+    () =>
+      showGroupedByRole
+        ? filtered.filter((m) => m.isHod || m.departmentSlug === 'administration')
+        : [],
+    [filtered, showGroupedByRole]
+  );
+
+  const facultyGroup = useMemo(
+    () =>
+      showGroupedByRole
+        ? filtered.filter((m) => !m.isHod && m.departmentSlug !== 'administration')
+        : filtered,
+    [filtered, showGroupedByRole]
+  );
+
+  const departmentGroups = useMemo(() => {
+    if (groupMode !== 'department') return [];
+    const map = new Map<string, { slug: string; title: string; members: FacultyMember[] }>();
+    filtered.forEach((m) => {
+      const existing = map.get(m.departmentSlug);
+      if (existing) {
+        existing.members.push(m);
+      } else {
+        map.set(m.departmentSlug, {
+          slug: m.departmentSlug,
+          title: getShortDept(m.department),
+          members: [m],
+        });
+      }
+    });
+    return Array.from(map.values());
+  }, [filtered, groupMode]);
 
   const selectedIndex = useMemo(() => {
     if (!selectedMember) return -1;
-    const idx = filtered.findIndex(
+    return filtered.findIndex(
       (f) => f.name === selectedMember.name && f.departmentSlug === selectedMember.departmentSlug
     );
-    return idx;
   }, [selectedMember, filtered]);
 
   const goPrevMember = useCallback(() => {
     if (filtered.length <= 1 || selectedIndex === -1) return;
-    const prevIdx = (selectedIndex - 1 + filtered.length) % filtered.length;
-    setSelectedMember(filtered[prevIdx]);
+    setSelectedMember(filtered[(selectedIndex - 1 + filtered.length) % filtered.length]);
   }, [filtered, selectedIndex]);
 
   const goNextMember = useCallback(() => {
     if (filtered.length <= 1 || selectedIndex === -1) return;
-    const nextIdx = (selectedIndex + 1) % filtered.length;
-    setSelectedMember(filtered[nextIdx]);
+    setSelectedMember(filtered[(selectedIndex + 1) % filtered.length]);
   }, [filtered, selectedIndex]);
 
   useEffect(() => {
@@ -141,60 +260,12 @@ export function FacultySection({ initialDepartmentSlug = 'all' }: FacultySection
       if (e.key === 'ArrowLeft') goPrevMember();
       if (e.key === 'ArrowRight') goNextMember();
     };
-    document.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey);
     return () => {
       unlock();
-      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey);
     };
   }, [selectedMember, closeModalSmooth, goPrevMember, goNextMember]);
-
-  const getWingLabel = (member: FacultyMember) => {
-    if (member.departmentSlug === 'administration') return 'Executive Office';
-    const combined = `${member.designation} ${member.extraRole || ''}`.toLowerCase();
-    if (combined.includes('primary') || combined.includes('pst')) return 'Primary Section';
-    if (combined.includes('elementary') || combined.includes('est')) return 'Elementary Wing';
-    if (combined.includes('lecturer')) return 'Higher Secondary';
-    return 'Secondary & XII';
-  };
-
-  const getShortColleagueBadge = (member: FacultyMember) => {
-    if (member.isHod) return 'HOD';
-    if (member.designation.toLowerCase().includes('coordinator')) return 'Coord.';
-    if (member.designation.toLowerCase().includes('pst')) return 'PST';
-    if (member.designation.toLowerCase().includes('est')) return 'EST';
-    return 'Faculty';
-  };
-
-  const getSubjectDetails = (member: FacultyMember) => {
-    if (member.departmentSlug === 'administration') {
-      return {
-        label: 'Executive Leadership & School Governance',
-        desc: 'Leads overall institutional strategy, academic standards, STREAM transformation, faculty supervision, and Board of Governors coordination.',
-        scope: 'Oversees all Prep to Class XII academic wings, residential hostels, and 14 academic departments.',
-      };
-    }
-    const dept = DEFAULT_DEPARTMENTS.find((d) => d.slug === member.departmentSlug);
-    if (dept) {
-      return {
-        label: dept.name,
-        desc: dept.desc,
-        scope: dept.scope,
-      };
-    }
-    return {
-      label: member.department,
-      desc: `Dedicated instruction and academic mentoring in ${member.department}.`,
-      scope: 'Mir Sher Muhammad Khan Talpur Public School, Mirpurkhas.',
-    };
-  };
-
-  const getRoleLevelLabel = (member: FacultyMember) => {
-    if (member.departmentSlug === 'administration') return 'Executive Head';
-    if (member.isHod) return 'Head of Department';
-    if (member.category === 'leadership') return 'Section Coordinator & Leadership';
-    if (member.category === 'primary') return 'Primary / Elementary Teacher';
-    return 'Subject Specialist';
-  };
 
   const selectedColleagues = useMemo(() => {
     if (!selectedMember) return [];
@@ -204,311 +275,376 @@ export function FacultySection({ initialDepartmentSlug = 'all' }: FacultySection
   }, [selectedMember]);
 
   const hodCount = PSM_FACULTY_DIRECTORY.filter((f) => f.isHod).length;
+  const hasFilters =
+    Boolean(query.trim()) ||
+    roleFilter !== 'all' ||
+    campusFilter !== 'all' ||
+    deptFilter !== 'all';
 
-  const extractPhone = (extraRole?: string) => {
-    if (!extraRole) return null;
-    const match = extraRole.match(/\+92[\s\d]{9,14}/);
-    return match ? match[0].trim() : null;
+  const resetFilters = () => {
+    setQuery('');
+    setRoleFilter('all');
+    setCampusFilter('all');
+    setDeptFilter('all');
+  };
+
+  const renderCard = (member: FacultyMember, idx: number) => {
+    const shortRole = getShortRole(member);
+    const shortDept = getShortDept(member.department);
+    const phone = extractPhone(member.extraRole);
+    const isAdminOrHod = member.isHod || member.departmentSlug === 'administration';
+
+    return (
+      <article
+        key={`${member.name}-${member.departmentSlug}`}
+        role="button"
+        tabIndex={0}
+        onClick={() => setSelectedMember(member)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setSelectedMember(member);
+          }
+        }}
+        style={{ animationDelay: `${Math.min(idx, 10) * 35}ms` }}
+        className="psm-faculty-card-in psm-notice-card psm-cta-shine group rounded-2xl bg-surface-container border border-outline hover:border-primary/45 p-4 sm:p-5 flex items-center gap-3.5 cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      >
+        {/* Clean Initials Avatar with Subtle Hover Lift */}
+        <div
+          className={`relative w-12 h-12 sm:w-[54px] sm:h-[54px] rounded-2xl shrink-0 flex items-center justify-center font-display text-base sm:text-lg font-black shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1.2,0.36,1)] group-hover:scale-105 ${getAvatarTone(
+            member
+          )} ${
+            isAdminOrHod
+              ? 'ring-2 ring-accent/35 ring-offset-2 ring-offset-surface-container'
+              : ''
+          }`}
+        >
+          {getInitials(member.name)}
+        </div>
+
+        {/* Minimal 3-Line Scannable Info */}
+        <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+          <h3 className="font-display text-[15px] sm:text-[15.5px] font-extrabold text-on-surface group-hover:text-primary transition-colors leading-snug">
+            {member.name}
+          </h3>
+          <p className="font-body text-xs text-on-surface-variant truncate">
+            {shortRole}
+            {member.campus ? ` · ${member.campus === 'Both' ? 'All Wings' : member.campus}` : ''}
+          </p>
+          <p className="font-label text-[11.5px] font-semibold text-accent truncate mt-0.5">
+            {shortDept}
+          </p>
+        </div>
+
+        {/* Action Affordance: Direct Call or Open Profile */}
+        {phone ? (
+          <a
+            href={`tel:${phone.replace(/[^\d+]/g, '')}`}
+            onClick={(e) => e.stopPropagation()}
+            aria-label={`Call ${member.name}`}
+            className="ios-tap w-9 h-9 rounded-full bg-accent/10 border border-accent/25 text-accent hover:bg-accent hover:text-white flex items-center justify-center shrink-0 transition-colors"
+          >
+            <Phone className="w-3.5 h-3.5" />
+          </a>
+        ) : (
+          <span className="w-8 h-8 rounded-full bg-surface border border-outline text-on-surface-variant group-hover:bg-primary group-hover:text-white group-hover:border-primary flex items-center justify-center shrink-0 transition-all duration-250">
+            <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-250 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </span>
+        )}
+      </article>
+    );
   };
 
   return (
     <section
       id="faculty-section"
-      aria-label="PSM Faculty Members Directory"
-      className="px-4 md:px-8 py-12 lg:py-16 bg-surface min-h-[75vh]"
+      aria-label="PSM Faculty Directory"
+      className="px-4 md:px-8 py-8 lg:py-12 bg-surface min-h-[75vh]"
     >
-      <div className="max-w-[1260px] mx-auto flex flex-col gap-8">
-        {/* Animated Hero Header */}
+      <div className="max-w-[1180px] mx-auto flex flex-col gap-6">
+        {/* Sleek Compact Hero Header */}
         <ScrollReveal
           variant="scale"
-          className="relative overflow-hidden rounded-[26px] bg-primary text-on-primary p-7 sm:p-10 shadow-[0_24px_60px_-24px_rgba(15,41,74,0.45)]"
+          className="relative overflow-hidden rounded-3xl bg-primary text-white px-6 py-7 sm:px-9 sm:py-8 shadow-[0_20px_48px_-24px_rgba(15,41,74,0.45)]"
         >
           <div
-            className="psm-glow-primary pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full bg-accent/35 blur-3xl"
+            className="psm-glow-primary pointer-events-none absolute -top-20 -right-14 w-64 h-64 rounded-full bg-accent/30 blur-3xl"
             aria-hidden="true"
           />
-          <div
-            className="psm-glow-secondary pointer-events-none absolute -bottom-24 left-12 w-72 h-72 rounded-full bg-[#1D4ED8]/30 blur-3xl"
-            aria-hidden="true"
-          />
-          <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="flex flex-col gap-2 max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 font-label text-[11px] uppercase tracking-[1.2px] text-emerald-300 font-semibold">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>OFFICIAL STAFF DIRECTORY • SOURCE: PSM.EDU.PK</span>
-              </span>
-              <h1 className="font-display text-display-xl-mobile sm:text-[46px] font-black leading-[1.02] tracking-[-0.8px] uppercase">
-                FACULTY MEMBERS
+          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div className="flex flex-col gap-1.5">
+              <h1 className="font-display text-3xl sm:text-[40px] font-black leading-[1.06] tracking-[-0.5px]">
+                Our Faculty
               </h1>
-              <p className="font-body text-sm sm:text-base text-white/80 leading-relaxed">
-                Dedicated educators, heads of departments, coordinators, and subject specialists
-                guiding scholars across Primary, Elementary, Secondary, and Higher Secondary
-                levels at Mir Sher Muhammad Khan Talpur Public School, Mirpurkhas.
+              <p className="font-body text-sm text-white/80">
+                Verified Senior (VIII–XII) &amp; Junior (Prep–VII) campus teachers and heads.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <div className="psm-card-lift bg-white/10 border border-white/15 backdrop-blur-sm rounded-2xl px-4 py-3 text-center min-w-[112px]">
-                <span className="font-display text-2xl font-black block leading-none tabular-nums">
-                  <AnimatedStat target={PSM_FACULTY_DIRECTORY.length} durationMs={1100} />
+            <div className="grid grid-cols-3 sm:flex items-center gap-2 sm:gap-3 shrink-0">
+              <div className="rounded-2xl bg-white/10 border border-white/15 px-3 sm:px-4 py-2.5 text-center sm:min-w-[82px]">
+                <span className="font-display text-lg sm:text-2xl font-black block leading-none tabular-nums">
+                  <AnimatedStat target={PSM_FACULTY_DIRECTORY.length} durationMs={900} />
                 </span>
-                <span className="font-label text-[10px] uppercase tracking-[0.8px] text-emerald-300 font-semibold">
-                  Listed Staff
-                </span>
-              </div>
-              <div className="psm-card-lift bg-white/10 border border-white/15 backdrop-blur-sm rounded-2xl px-4 py-3 text-center min-w-[112px]">
-                <span className="font-display text-2xl font-black block leading-none tabular-nums">
-                  <AnimatedStat target={hodCount} durationMs={1250} />
-                </span>
-                <span className="font-label text-[10px] uppercase tracking-[0.8px] text-emerald-300 font-semibold">
-                  HODs &amp; Heads
+                <span className="font-label text-[10.5px] text-emerald-300 font-semibold mt-1 block">
+                  Listed
                 </span>
               </div>
-              <div className="psm-card-lift bg-white/10 border border-white/15 backdrop-blur-sm rounded-2xl px-4 py-3 text-center min-w-[112px]">
-                <span className="font-display text-2xl font-black block leading-none tabular-nums">
-                  <AnimatedStat target={120} suffix="+" durationMs={1400} />
+              <div className="rounded-2xl bg-white/10 border border-white/15 px-3 sm:px-4 py-2.5 text-center sm:min-w-[82px]">
+                <span className="font-display text-lg sm:text-2xl font-black block leading-none tabular-nums">
+                  <AnimatedStat target={hodCount} durationMs={1050} />
                 </span>
-                <span className="font-label text-[10px] uppercase tracking-[0.8px] text-emerald-300 font-semibold">
-                  Total Faculty
+                <span className="font-label text-[10.5px] text-emerald-300 font-semibold mt-1 block">
+                  HODs
                 </span>
               </div>
+              <div className="rounded-2xl bg-white/10 border border-white/15 px-3 sm:px-4 py-2.5 text-center sm:min-w-[82px]">
+                <span className="font-display text-lg sm:text-2xl font-black block leading-none tabular-nums">
+                  <AnimatedStat target={120} suffix="+" durationMs={1200} />
+                </span>
+                <span className="font-label text-[10.5px] text-emerald-300 font-semibold mt-1 block">
+                  Total Staff
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Campus Switcher inside Hero */}
+          <div className="relative z-10 mt-5 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {CAMPUS_TABS.map((campus) => {
+                const active = campusFilter === campus.id;
+                return (
+                  <button
+                    key={campus.id}
+                    type="button"
+                    onClick={() => setCampusFilter(campus.id)}
+                    className={`ios-tap inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-white text-primary shadow-sm'
+                        : 'bg-white/10 text-white border border-white/20 hover:bg-white/20'
+                    }`}
+                  >
+                    <Building2 className="w-3.5 h-3.5" />
+                    <span>{campus.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white/10 border border-white/15">
+              <button
+                type="button"
+                onClick={() => setGroupMode('role')}
+                aria-pressed={groupMode === 'role'}
+                className={`ios-tap inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-[11.5px] font-semibold cursor-pointer ${
+                  groupMode === 'role' ? 'bg-white text-primary' : 'text-white/85 hover:text-white'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>By Role</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setGroupMode('department')}
+                aria-pressed={groupMode === 'department'}
+                className={`ios-tap inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-[11.5px] font-semibold cursor-pointer ${
+                  groupMode === 'department'
+                    ? 'bg-white text-primary'
+                    : 'text-white/85 hover:text-white'
+                }`}
+              >
+                <List className="w-3.5 h-3.5" />
+                <span>By Subject</span>
+              </button>
             </div>
           </div>
         </ScrollReveal>
 
-        {/* Search & Filter Controls */}
-        <div className="bg-surface-container border border-outline rounded-[22px] p-4 sm:p-5 flex flex-col gap-4 shadow-sm">
-          <div className="flex flex-col md:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by teacher name, designation, or department..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-full border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary transition-colors"
-              />
+        {/* Clean Single-Row Filter & Search Bar */}
+        <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-surface-variant/75 overflow-x-auto no-scrollbar self-start max-w-full">
+              {roleTabs.map((tab) => {
+                const active = roleFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setRoleFilter(tab.id)}
+                    className={`ios-tap shrink-0 whitespace-nowrap px-3.5 py-2 rounded-lg font-label text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 ${
+                      active
+                        ? 'bg-surface-container text-primary shadow-sm'
+                        : 'text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={`text-[11px] tabular-nums ${
+                        active ? 'text-accent font-bold' : 'opacity-65'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
-            <select
-              value={deptFilter}
-              onChange={(e) => setDeptFilter(e.target.value)}
-              aria-label="Filter by Department"
-              className="md:w-72 px-4 py-2.5 rounded-full border border-outline bg-surface font-label text-xs font-semibold text-on-surface focus:outline-none focus:border-primary cursor-pointer"
-            >
-              <option value="all">All Departments ({deptOptions.length})</option>
-              {deptOptions.map((d) => (
-                <option key={d.slug} value={d.slug}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 lg:max-w-xl lg:justify-end">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search name, subject or role..."
+                  aria-label="Search faculty"
+                  className="w-full pl-10 pr-8 py-2 rounded-xl border border-outline bg-surface-container font-body text-sm text-on-surface focus:outline-none focus:border-primary transition-colors"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    aria-label="Clear search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <select
+                value={deptFilter}
+                onChange={(e) => setDeptFilter(e.target.value)}
+                aria-label="Filter by subject"
+                className="sm:w-56 px-3.5 py-2 rounded-xl border border-outline bg-surface-container font-label text-xs font-semibold text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+              >
+                <option value="all">All Subjects ({PSM_FACULTY_DIRECTORY.length})</option>
+                {deptOptions.map((d) => (
+                  <option key={d.slug} value={d.slug}>
+                    {d.name} ({d.count})
+                  </option>
+                ))}
+              </select>
+
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="ios-tap shrink-0 px-3.5 py-2 rounded-xl bg-accent/10 text-accent font-label text-xs font-bold hover:bg-accent hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-            {ROLE_TABS.map((tab) => {
-              const active = roleFilter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setRoleFilter(tab.id)}
-                  className={`shrink-0 px-4 py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap transition-all duration-250 cursor-pointer ${
-                    active
-                      ? 'bg-primary text-on-primary shadow-md scale-[1.02]'
-                      : 'bg-surface border border-outline text-on-surface-variant hover:border-primary hover:text-primary'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-on-surface-variant">
+            <span className="tabular-nums">
+              Showing <strong className="text-primary">{filtered.length}</strong> of{' '}
+              {PSM_FACULTY_DIRECTORY.length} listed faculty members
+            </span>
+            <span className="hidden sm:inline">
+              Tap any card to view campus, qualifications &amp; colleagues.
+            </span>
           </div>
         </div>
 
-        {/* Reset Filters Button (only when filtered) */}
-        {(query || roleFilter !== 'all' || deptFilter !== 'all') && (
-          <div className="flex items-center justify-end px-1">
+        {/* Clean Grouped / Filtered Animated Grid */}
+        {filtered.length === 0 ? (
+          <div className="bg-surface-container border border-outline rounded-2xl p-10 text-center flex flex-col items-center gap-3">
+            <p className="font-body text-sm text-on-surface-variant">
+              No teachers matched your search.
+            </p>
             <button
               type="button"
-              onClick={() => {
-                setQuery('');
-                setRoleFilter('all');
-                setDeptFilter('all');
-              }}
-              className="px-4 py-1.5 rounded-full border border-accent/40 bg-accent/10 font-label text-xs uppercase tracking-[0.8px] font-semibold text-accent hover:bg-accent hover:text-white transition-colors cursor-pointer"
+              onClick={resetFilters}
+              className="ios-tap px-4 py-2 rounded-xl bg-primary text-white font-label text-xs font-semibold cursor-pointer"
             >
-              Reset Filters
+              Show All Faculty
             </button>
           </div>
-        )}
+        ) : groupMode === 'department' ? (
+          <div
+            key={`dept-${campusFilter}-${roleFilter}-${deptFilter}-${query}`}
+            className="flex flex-col gap-7"
+          >
+            {departmentGroups.map((group) => (
+              <div key={group.slug} className="flex flex-col gap-3">
+                <div className="flex items-center justify-between px-0.5">
+                  <h2 className="font-display text-base sm:text-lg font-extrabold text-primary inline-flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-accent" />
+                    <span>{group.title}</span>
+                  </h2>
+                  <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
+                    {group.members.length}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  {group.members.map((member, idx) => renderCard(member, idx))}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : showGroupedByRole ? (
+          <div key={`role-${campusFilter}`} className="flex flex-col gap-7">
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between px-0.5">
+                <h2 className="font-display text-base sm:text-lg font-extrabold text-primary inline-flex items-center gap-2">
+                  <Award className="w-4 h-4 text-accent" />
+                  <span>Leadership &amp; Department Heads</span>
+                </h2>
+                <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
+                  {leadershipGroup.length}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                {leadershipGroup.map((member, idx) => renderCard(member, idx))}
+              </div>
+            </div>
 
-        {/* Animated Faculty Cards Grid with Department Photography & Spinning Halo Avatars */}
-        {filtered.length === 0 ? (
-          <div className="bg-surface-container border border-outline rounded-[22px] p-10 text-center">
-            <p className="font-body text-sm text-on-surface-variant">
-              No faculty members match your current filters.
-            </p>
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between px-0.5">
+                <h2 className="font-display text-base sm:text-lg font-extrabold text-primary inline-flex items-center gap-2">
+                  <Users className="w-4 h-4 text-accent" />
+                  <span>Subject Specialists &amp; Teachers</span>
+                </h2>
+                <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
+                  {facultyGroup.length}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                {facultyGroup.map((member, idx) => renderCard(member, idx))}
+              </div>
+            </div>
           </div>
         ) : (
           <div
-            key={`${roleFilter}-${deptFilter}-${query}`}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+            key={`${roleFilter}-${campusFilter}-${deptFilter}-${query}`}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"
           >
-            {filtered.map((member, idx) => {
-              const banner = getBannerForDept(member.departmentSlug);
-              return (
-                <article
-                  key={`${member.name}-${member.departmentSlug}`}
-                  onClick={() => setSelectedMember(member)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedMember(member);
-                    }
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  style={{ animationDelay: `${Math.min(idx, 11) * 55}ms` }}
-                  className="psm-faculty-card-in psm-cta-shine group relative h-full bg-surface-container border border-outline hover:border-[#1D4ED8]/60 rounded-[24px] overflow-hidden shadow-[0_10px_28px_-18px_rgba(15,41,74,0.16)] hover:shadow-[0_26px_54px_-16px_rgba(15,41,74,0.28)] hover:-translate-y-2 transition-all duration-400 flex flex-col cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary"
-                >
-                  {/* Animated Top Accent Bar */}
-                  <div
-                    className="absolute top-0 left-0 right-0 z-20 h-1 bg-gradient-to-r from-primary via-[#1D4ED8] to-accent scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-500"
-                    aria-hidden="true"
-                  />
-
-                  {/* Department Campus Photo Header */}
-                  <div className="relative h-28 w-full overflow-hidden bg-primary">
-                    <ResilientImage
-                      src={banner}
-                      alt={`${member.department} — PSM Mirpurkhas`}
-                      className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#091A32]/85 via-[#091A32]/35 to-transparent" />
-
-                    {/* Top-Right Role Badge */}
-                    <div className="absolute top-3 right-3 z-10">
-                      {member.isHod ? (
-                        <span className="psm-award-float inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-accent text-white font-label text-[10px] uppercase tracking-[0.7px] font-semibold shadow-md">
-                          <Award className="w-3 h-3" />
-                          <span>HOD / Head</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#091A32]/75 backdrop-blur-sm border border-white/20 text-white font-label text-[10px] uppercase tracking-[0.7px] font-semibold">
-                          <GraduationCap className="w-3 h-3 text-emerald-300" />
-                          <span>{member.category === 'primary' ? 'PST / EST' : 'Specialist'}</span>
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Small PSM Crest Watermark */}
-                    <div className="absolute top-3 left-3 z-10 w-8 h-8 rounded-full bg-white/95 p-0.5 shadow-sm overflow-hidden">
-                      <ResilientImage
-                        src={PSM_IMAGES.logo}
-                        alt="PSM Crest"
-                        className="w-full h-full object-contain rounded-full"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Overlapping Avatar Medallion with Rotating Halo Ring */}
-                  <div className="relative px-5 pb-5 pt-0 flex flex-col flex-1 gap-2.5">
-                    <div className="-mt-9 mb-0.5 flex items-end justify-between gap-2">
-                      <div className="relative w-[72px] h-[72px] flex items-center justify-center shrink-0">
-                        {/* Rotating Gradient Ring */}
-                        <div
-                          className={`absolute inset-0 rounded-full p-[3px] transition-opacity duration-300 ${
-                            member.isHod
-                              ? 'psm-faculty-ring bg-[conic-gradient(from_0deg,#0F294A,#0E7C47,#1D4ED8,#0F294A)] opacity-100'
-                              : 'bg-[conic-gradient(from_0deg,#1D4ED8,#0E7C47,#0F294A,#1D4ED8)] opacity-75 group-hover:opacity-100 group-hover:animate-spin'
-                          }`}
-                          aria-hidden="true"
-                        />
-                        {/* Inner Avatar Disc */}
-                        <div
-                          className={`relative z-10 w-[64px] h-[64px] rounded-full border-[3px] border-surface-container flex items-center justify-center font-display text-lg font-black text-white shadow-md transition-transform duration-300 group-hover:scale-105 ${
-                            member.isHod
-                              ? 'bg-gradient-to-br from-primary via-[#163B6B] to-accent'
-                              : member.category === 'specialist'
-                                ? 'bg-gradient-to-br from-[#1D4ED8] to-primary'
-                                : 'bg-gradient-to-br from-accent to-[#095933]'
-                          }`}
-                        >
-                          {getInitials(member.name)}
-                        </div>
-                      </div>
-
-                      <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface border border-outline text-primary group-hover:bg-primary group-hover:text-white group-hover:border-primary transition-all duration-300 shrink-0 mb-1">
-                        <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                      </span>
-                    </div>
-
-                    <div className="flex flex-col gap-1">
-                      <h2 className="font-display text-[18px] font-extrabold text-on-surface group-hover:text-primary transition-colors leading-snug">
-                        {member.name}
-                      </h2>
-                      <p className="font-body text-xs sm:text-[13px] font-medium text-on-surface-variant leading-snug">
-                        {member.designation}
-                      </p>
-                    </div>
-
-                    <div className="mt-0.5 rounded-2xl bg-gradient-to-r from-primary/[0.06] via-[#1D4ED8]/[0.06] to-accent/[0.08] border border-primary/15 px-3 py-2 flex items-start gap-2 group-hover:border-accent/40 transition-colors">
-                      <BookOpen className="w-3.5 h-3.5 text-accent shrink-0 mt-0.5" />
-                      <div className="min-w-0">
-                        <span className="block font-label text-[9.5px] uppercase tracking-[0.8px] text-on-surface-variant font-semibold">
-                          Subject / Area
-                        </span>
-                        <span className="block font-label text-xs font-bold text-primary leading-snug">
-                          {member.department}
-                        </span>
-                      </div>
-                    </div>
-
-                    {member.extraRole && (
-                      <p className="mt-auto pt-2.5 border-t border-outline/75 font-label text-[11px] font-semibold text-accent">
-                        {member.extraRole}
-                      </p>
-                    )}
-
-                    <div
-                      className={`${member.extraRole ? '' : 'mt-auto '}pt-2 flex items-center justify-between text-[11px] font-label font-semibold text-[#1D4ED8] opacity-85 group-hover:opacity-100`}
-                    >
-                      <span>Click to view full details</span>
-                      <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+            {filtered.map((member, idx) => renderCard(member, idx))}
           </div>
         )}
 
-        {/* Source & Photo Transparency Note */}
-        <div className="bg-surface-container border border-outline rounded-[22px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <p className="font-body text-xs sm:text-sm text-on-surface-variant leading-relaxed">
-            Each faculty card features campus photography matched to their department at{' '}
-            <strong className="text-on-surface">PSM Mirpurkhas</strong>. To schedule a meeting or
-            inquire about any of the 120+ faculty members, please contact the Principal&apos;s
-            Office directly.
-          </p>
+        {/* Quiet Single-Line Office Contact */}
+        <div className="pt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
+          <span>Tap any phone icon to call directly, or tap a card for full details.</span>
           <a
             href="tel:+923332684955"
-            className="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-xs uppercase tracking-[0.8px] font-semibold hover:bg-[#163B6B] transition-colors"
+            className="inline-flex items-center gap-1.5 font-semibold text-primary hover:text-accent transition-colors tabular-nums whitespace-nowrap"
           >
             <Phone className="w-3.5 h-3.5" />
-            <span>+92 333 2684955</span>
+            <span>Principal Office: +92 333 2684955</span>
           </a>
         </div>
       </div>
 
-      {/* Animated Faculty Profile Modal (Portaled to document.body so it always centers in viewport) */}
+      {/* Sleek Animated Faculty Profile Modal */}
       {selectedMember &&
         createPortal(
           (() => {
-            const subjectInfo = getSubjectDetails(selectedMember);
-            const roleLevel = getRoleLevelLabel(selectedMember);
-            const wingLabel = getWingLabel(selectedMember);
             const phone = extractPhone(selectedMember.extraRole);
             const canBrowse = filtered.length > 1 && selectedIndex !== -1;
 
@@ -519,7 +655,7 @@ export function FacultySection({ initialDepartmentSlug = 'all' }: FacultySection
                 aria-labelledby="faculty-modal-title"
                 className={`${
                   closingModal ? 'adm-overlay-close' : 'adm-overlay-open'
-                } fixed inset-0 z-[70] bg-[#091A32]/65 backdrop-blur-[5px] flex items-center justify-center p-3 sm:p-5`}
+                } fixed inset-0 z-[70] bg-[#091A32]/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5`}
                 onClick={(e) => {
                   if (e.target === e.currentTarget) closeModalSmooth();
                 }}
@@ -528,229 +664,133 @@ export function FacultySection({ initialDepartmentSlug = 'all' }: FacultySection
                   key={`${selectedMember.name}-${selectedMember.departmentSlug}`}
                   className={`${
                     closingModal ? 'adm-card-close' : 'adm-card-open'
-                  } relative w-full max-w-[620px] max-h-[92vh] overflow-y-auto rounded-[28px] bg-surface-container border border-outline shadow-[0_34px_86px_rgba(9,26,50,0.48)]`}
+                  } relative w-full max-w-[540px] max-h-[90vh] overflow-y-auto rounded-3xl bg-surface-container border border-outline shadow-2xl flex flex-col`}
                 >
-                  {/* Animated Shimmer Top Accent Bar */}
-                  <div className="adm-bar-shimmer h-2 w-full" aria-hidden="true" />
-
-                  {/* Campus Photo Header Banner */}
-                  <div className="relative h-44 sm:h-48 w-full bg-primary overflow-hidden shrink-0">
-                    <ResilientImage
-                      src={getBannerForDept(selectedMember.departmentSlug)}
-                      alt={selectedMember.department}
-                      className="w-full h-full object-cover scale-[1.03] transition-transform duration-700"
+                  {/* Clean Navy Header */}
+                  <div className="relative bg-primary text-white p-6 sm:p-7 flex flex-col gap-4 overflow-hidden">
+                    <div
+                      className="pointer-events-none absolute -top-16 -right-12 w-48 h-48 rounded-full bg-accent/30 blur-3xl"
+                      aria-hidden="true"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#091A32]/95 via-[#091A32]/45 to-[#091A32]/15" />
-
-                    {/* Top Left Crest + School Label */}
-                    <div className="absolute left-4 top-4 flex items-center gap-2.5 bg-[#091A32]/60 backdrop-blur-sm border border-white/15 rounded-full pl-1.5 pr-3.5 py-1">
-                      <div className="w-7 h-7 rounded-full bg-white p-0.5 overflow-hidden shrink-0">
-                        <ResilientImage
-                          src={PSM_IMAGES.logo}
-                          alt="PSM Crest"
-                          className="w-full h-full object-contain rounded-full"
-                        />
+                    <div className="relative z-10 flex items-center justify-between gap-2">
+                      <span className="font-label text-[11px] font-semibold text-emerald-300 tracking-wide">
+                        {getShortDept(selectedMember.department)} ·{' '}
+                        {getCampusBadge(selectedMember.campus)}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {canBrowse && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={goPrevMember}
+                              aria-label="Previous teacher"
+                              className="ios-tap w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+                            >
+                              <ChevronLeft className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={goNextMember}
+                              aria-label="Next teacher"
+                              className="ios-tap w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+                            >
+                              <ChevronRight className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={closeModalSmooth}
+                          aria-label="Close profile"
+                          className="ios-tap w-8 h-8 rounded-full bg-white/10 hover:bg-white hover:text-primary text-white flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
                       </div>
-                      <span className="font-label text-[10px] uppercase tracking-[0.9px] text-white/95 font-semibold">
-                        PSM Faculty Profile
-                      </span>
                     </div>
 
-                    {/* Top Right Controls: Prev / Next / Close */}
-                    <div className="absolute top-4 right-4 flex items-center gap-1.5">
-                      {canBrowse && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={goPrevMember}
-                            aria-label="Previous faculty member"
-                            className="w-9 h-9 rounded-full bg-[#091A32]/70 hover:bg-[#091A32] border border-white/20 text-white flex items-center justify-center cursor-pointer transition-all hover:scale-105"
-                          >
-                            <ChevronLeft className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={goNextMember}
-                            aria-label="Next faculty member"
-                            className="w-9 h-9 rounded-full bg-[#091A32]/70 hover:bg-[#091A32] border border-white/20 text-white flex items-center justify-center cursor-pointer transition-all hover:scale-105"
-                          >
-                            <ChevronRight className="w-4 h-4" />
-                          </button>
-                        </>
-                      )}
-                      <button
-                        type="button"
-                        onClick={closeModalSmooth}
-                        aria-label="Close profile"
-                        className="w-9 h-9 rounded-full bg-[#091A32]/75 hover:bg-white hover:text-primary border border-white/25 text-white flex items-center justify-center cursor-pointer transition-all duration-250 hover:rotate-90"
+                    <div className="relative z-10 flex items-center gap-4">
+                      <div
+                        className={`w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl shrink-0 flex items-center justify-center font-display text-2xl font-black border-2 border-white/25 shadow-lg ${getAvatarTone(
+                          selectedMember
+                        )}`}
                       >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-
-                    {/* Bottom Banner Department & Counter */}
-                    <div className="absolute left-5 right-5 bottom-3.5 flex items-center justify-between gap-2 pl-[96px]">
-                      <span className="font-label text-[10.5px] uppercase tracking-[1px] text-emerald-300 font-bold truncate">
-                        {selectedMember.department}
-                      </span>
-                      {canBrowse && (
-                        <span className="font-label text-[10px] text-white/80 font-semibold tabular-nums shrink-0">
-                          {selectedIndex + 1} / {filtered.length}
-                        </span>
-                      )}
+                        {getInitials(selectedMember.name)}
+                      </div>
+                      <div className="min-w-0">
+                        <h2
+                          id="faculty-modal-title"
+                          className="font-display text-xl sm:text-2xl font-black leading-tight"
+                        >
+                          {selectedMember.name}
+                        </h2>
+                        <p className="font-body text-xs sm:text-sm text-white/80 mt-0.5 leading-snug">
+                          {selectedMember.designation}
+                        </p>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Body Content */}
-                  <div className="px-5 sm:px-7 pb-6 pt-0 flex flex-col gap-4">
-                    {/* Overlapping Avatar & Role Badges */}
-                    <div className="-mt-12 flex items-end justify-between gap-3">
-                      <div className="relative w-[88px] h-[88px] flex items-center justify-center shrink-0">
-                        <div
-                          className="psm-faculty-ring absolute inset-0 rounded-full p-[3px] bg-[conic-gradient(from_0deg,#0F294A,#0E7C47,#1D4ED8,#0F294A)] shadow-lg"
-                          aria-hidden="true"
-                        />
-                        <div
-                          className={`relative z-10 w-[78px] h-[78px] rounded-full border-4 border-surface-container text-white font-display text-2xl font-black flex items-center justify-center shadow-inner ${
-                            selectedMember.isHod
-                              ? 'bg-gradient-to-br from-primary via-[#163B6B] to-accent'
-                              : selectedMember.category === 'specialist'
-                                ? 'bg-gradient-to-br from-[#1D4ED8] to-primary'
-                                : 'bg-gradient-to-br from-accent to-[#095933]'
-                          }`}
-                        >
-                          {getInitials(selectedMember.name)}
-                        </div>
+                  {/* Scannable Body */}
+                  <div className="p-6 sm:p-7 flex flex-col gap-5">
+                    <dl className="grid grid-cols-3 gap-4 pb-4 border-b border-outline/80">
+                      <div>
+                        <dt className="font-label text-[11px] text-on-surface-variant">Subject</dt>
+                        <dd className="font-display text-xs sm:text-sm font-bold text-primary mt-0.5 leading-snug">
+                          {getShortDept(selectedMember.department)}
+                        </dd>
                       </div>
-
-                      <div className="mb-1.5 flex flex-wrap justify-end gap-1.5">
-                        {selectedMember.isHod && (
-                          <span className="psm-award-float inline-flex items-center gap-1 px-3 py-1 rounded-full bg-accent text-white font-label text-[10px] uppercase tracking-[0.8px] font-bold shadow-sm">
-                            <Award className="w-3.5 h-3.5" />
-                            <span>HOD / Head</span>
-                          </span>
-                        )}
-                        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/[0.08] border border-primary/15 text-primary font-label text-[10px] uppercase tracking-[0.7px] font-bold">
-                          <GraduationCap className="w-3.5 h-3.5" />
-                          <span>{roleLevel}</span>
-                        </span>
+                      <div>
+                        <dt className="font-label text-[11px] text-on-surface-variant">Wing</dt>
+                        <dd className="font-display text-xs sm:text-sm font-bold text-primary mt-0.5">
+                          {getWingLabel(selectedMember)}
+                        </dd>
                       </div>
-                    </div>
-
-                    {/* Name & Official Designation */}
-                    <div className="adm-stagger-1">
-                      <h2
-                        id="faculty-modal-title"
-                        className="font-display text-2xl sm:text-[28px] font-black uppercase text-on-surface leading-[1.08] tracking-[-0.4px]"
-                      >
-                        {selectedMember.name}
-                      </h2>
-                      <p className="font-body text-sm sm:text-[15px] font-medium text-on-surface-variant mt-1">
-                        {selectedMember.designation}
-                      </p>
-                    </div>
-
-                    {/* Easy-to-Scan Summary Tiles */}
-                    <div className="adm-stagger-2 grid grid-cols-3 gap-2.5">
-                      <div className="rounded-2xl bg-surface border border-outline/90 px-3 py-2.5 flex flex-col gap-0.5">
-                        <span className="font-label text-[9.5px] uppercase tracking-[0.8px] text-on-surface-variant font-semibold inline-flex items-center gap-1">
-                          <BookOpen className="w-3 h-3 text-accent shrink-0" />
-                          <span>Subject</span>
-                        </span>
-                        <span className="font-label text-xs font-bold text-primary leading-tight line-clamp-2">
-                          {selectedMember.department}
-                        </span>
+                      <div>
+                        <dt className="font-label text-[11px] text-on-surface-variant">Role</dt>
+                        <dd className="font-display text-xs sm:text-sm font-bold text-accent mt-0.5 leading-snug">
+                          {getShortRole(selectedMember)}
+                        </dd>
                       </div>
+                    </dl>
 
-                      <div className="rounded-2xl bg-surface border border-outline/90 px-3 py-2.5 flex flex-col gap-0.5">
-                        <span className="font-label text-[9.5px] uppercase tracking-[0.8px] text-on-surface-variant font-semibold inline-flex items-center gap-1">
-                          <Layers className="w-3 h-3 text-[#1D4ED8] shrink-0" />
-                          <span>Wing</span>
-                        </span>
-                        <span className="font-label text-xs font-bold text-primary leading-tight">
-                          {wingLabel}
-                        </span>
+                    {selectedMember.qualifications && (
+                      <div className="flex items-center gap-2.5 text-xs sm:text-sm text-primary font-semibold bg-surface border border-outline rounded-xl px-4 py-2.5">
+                        <GraduationCap className="w-4 h-4 text-accent shrink-0" />
+                        <span>{selectedMember.qualifications}</span>
                       </div>
+                    )}
 
-                      <div className="rounded-2xl bg-surface border border-outline/90 px-3 py-2.5 flex flex-col gap-0.5">
-                        <span className="font-label text-[9.5px] uppercase tracking-[0.8px] text-on-surface-variant font-semibold inline-flex items-center gap-1">
-                          <Award className="w-3 h-3 text-primary shrink-0" />
-                          <span>Role</span>
-                        </span>
-                        <span className="font-label text-xs font-bold text-primary leading-tight">
-                          {selectedMember.isHod
-                            ? 'Dept. Head'
-                            : selectedMember.category === 'primary'
-                              ? 'PST / EST'
-                              : 'Specialist'}
-                        </span>
-                      </div>
-                    </div>
+                    <p className="font-body text-sm text-on-surface-variant leading-relaxed">
+                      {getDeptSummary(selectedMember)}
+                    </p>
 
-                    {/* Highlighted Subject & Teaching Focus Card */}
-                    <div className="adm-stagger-3 psm-cta-shine relative overflow-hidden rounded-[22px] bg-gradient-to-br from-primary via-[#163B6B] to-accent p-5 text-white shadow-[0_16px_38px_-14px_rgba(15,41,74,0.45)]">
-                      <div
-                        className="pointer-events-none absolute -top-12 -right-10 w-32 h-32 rounded-full bg-white/15 blur-2xl"
-                        aria-hidden="true"
-                      />
-                      <div
-                        className="pointer-events-none absolute -bottom-12 -left-8 w-28 h-28 rounded-full bg-emerald-300/20 blur-2xl"
-                        aria-hidden="true"
-                      />
-                      <div className="relative z-10 flex flex-col gap-2">
-                        <span className="inline-flex items-center gap-1.5 font-label text-[10.5px] uppercase tracking-[1px] text-emerald-200 font-bold">
-                          <BookOpen className="w-3.5 h-3.5" />
-                          <span>What They Teach &amp; Lead</span>
-                        </span>
-                        <h3 className="font-display text-xl sm:text-[22px] font-black tracking-tight leading-snug">
-                          {subjectInfo.label}
-                        </h3>
-                        <p className="font-body text-xs sm:text-sm text-white/90 leading-relaxed">
-                          {subjectInfo.desc}
-                        </p>
-                        <div className="pt-2.5 mt-0.5 border-t border-white/20 flex items-start gap-2">
-                          <GraduationCap className="w-4 h-4 text-emerald-200 shrink-0 mt-0.5" />
-                          <p className="font-label text-[11.5px] text-emerald-50/95 leading-relaxed">
-                            {subjectInfo.scope}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Key Role & Additional Responsibilities */}
                     {selectedMember.extraRole && (
-                      <div className="adm-stagger-4 bg-accent/[0.08] border border-accent/30 rounded-2xl p-4 flex items-center justify-between gap-3">
-                        <div className="flex items-start gap-3 min-w-0">
-                          <span className="w-9 h-9 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
-                            <Sparkles className="w-4 h-4" />
+                      <div className="rounded-2xl bg-accent/[0.08] border border-accent/25 px-4 py-3 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <span className="font-label text-[10.5px] font-bold text-accent block">
+                            Additional Role
                           </span>
-                          <div className="min-w-0">
-                            <span className="font-label text-[10px] uppercase tracking-[0.9px] text-accent font-bold block mb-0.5">
-                              Additional Responsibility &amp; Contact
-                            </span>
-                            <p className="font-body text-sm font-semibold text-primary break-words">
-                              {selectedMember.extraRole}
-                            </p>
-                          </div>
+                          <p className="font-body text-xs sm:text-sm font-semibold text-primary break-words">
+                            {selectedMember.extraRole}
+                          </p>
                         </div>
                         {phone && (
                           <a
                             href={`tel:${phone.replace(/[^\d+]/g, '')}`}
-                            className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-accent text-white font-label text-[11px] uppercase tracking-[0.7px] font-bold hover:opacity-95 transition-transform hover:scale-105"
+                            className="ios-tap shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent text-white font-label text-xs font-semibold whitespace-nowrap"
                           >
                             <Phone className="w-3.5 h-3.5" />
-                            <span className="hidden sm:inline">Call</span>
+                            <span>Call</span>
                           </a>
                         )}
                       </div>
                     )}
 
-                    {/* Colleagues in the Same Subject / Department */}
                     {selectedColleagues.length > 0 && (
-                      <div className="adm-stagger-5 flex flex-col gap-2.5 pt-1">
-                        <span className="inline-flex items-center gap-1.5 font-label text-[10.5px] uppercase tracking-[0.9px] text-on-surface-variant font-bold">
-                          <Users className="w-3.5 h-3.5 text-primary" />
-                          <span>Other Teachers in {selectedMember.department}</span>
+                      <div className="flex flex-col gap-2.5 pt-1">
+                        <span className="font-label text-[11px] font-semibold text-on-surface-variant">
+                          Same Department ({selectedColleagues.length})
                         </span>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           {selectedColleagues.map((colleague) => (
@@ -758,54 +798,43 @@ export function FacultySection({ initialDepartmentSlug = 'all' }: FacultySection
                               key={colleague.name}
                               type="button"
                               onClick={() => setSelectedMember(colleague)}
-                              className="group flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-surface border border-outline hover:border-[#1D4ED8]/60 hover:bg-primary/[0.03] transition-all text-left cursor-pointer"
+                              className="ios-tap group flex items-center gap-2.5 px-3 py-2 rounded-xl bg-surface border border-outline hover:border-primary/50 text-left cursor-pointer"
                             >
-                              <span className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                              <span className="w-8 h-8 rounded-lg bg-primary text-white text-[10.5px] font-bold flex items-center justify-center shrink-0">
                                 {getInitials(colleague.name)}
                               </span>
-                              <div className="min-w-0 flex-1">
+                              <span className="min-w-0 flex-1">
                                 <span className="block font-label text-xs font-bold text-on-surface group-hover:text-primary truncate">
                                   {colleague.name}
                                 </span>
-                                <span className="block font-label text-[10px] text-on-surface-variant truncate">
-                                  {getShortColleagueBadge(colleague)}
+                                <span className="block font-body text-[10.5px] text-on-surface-variant truncate">
+                                  {getShortRole(colleague)}
                                 </span>
-                              </div>
-                              <ArrowUpRight className="w-3.5 h-3.5 text-on-surface-variant group-hover:text-primary transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0" />
+                              </span>
                             </button>
                           ))}
                         </div>
                       </div>
                     )}
+                  </div>
 
-                    {/* Action Bar */}
-                    <div className="adm-stagger-6 flex flex-wrap items-center gap-2.5 pt-3 border-t border-outline">
-                      {phone && (
-                        <a
-                          href={`tel:${phone.replace(/[^\d+]/g, '')}`}
-                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-accent text-white font-label text-xs uppercase tracking-[0.8px] font-bold hover:opacity-95 transition-transform hover:scale-[1.02]"
-                        >
-                          <Phone className="w-3.5 h-3.5" />
-                          <span>Call Office</span>
-                        </a>
-                      )}
-                      <a
-                        href={`${PSM_SCHOOL_INFO.website}faculty`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="psm-cta-shine inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-white font-label text-xs uppercase tracking-[0.8px] font-bold hover:bg-[#163B6B] transition-colors"
-                      >
-                        <span>Official Faculty Page</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                      <button
-                        type="button"
-                        onClick={closeModalSmooth}
-                        className="ml-auto px-5 py-2.5 rounded-full border border-outline bg-surface text-on-surface font-label text-xs uppercase tracking-[0.8px] font-bold hover:bg-surface-variant cursor-pointer transition-colors"
-                      >
-                        Close
-                      </button>
-                    </div>
+                  {/* Clean Action Bar */}
+                  <div className="px-6 sm:px-7 py-4 bg-surface border-t border-outline flex items-center justify-between gap-2">
+                    <a
+                      href={`tel:${(phone ?? '+923332684955').replace(/[^\d+]/g, '')}`}
+                      className="ios-tap inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent text-white font-label text-xs font-semibold whitespace-nowrap"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>{phone ? 'Call Direct' : 'Call Office'}</span>
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={closeModalSmooth}
+                      className="ios-tap px-5 py-2 rounded-xl bg-primary text-white font-label text-xs font-semibold cursor-pointer whitespace-nowrap"
+                    >
+                      Close
+                    </button>
                   </div>
                 </article>
               </div>

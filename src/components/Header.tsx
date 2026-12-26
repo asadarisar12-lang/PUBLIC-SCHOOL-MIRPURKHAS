@@ -12,8 +12,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { PSM_IMAGES, PSM_SCHOOL_INFO } from '../data/psmData';
-import { ResilientImage } from './ResilientImage';
+import { PSM_IMAGES } from '../data/psmData';
 
 export type NavSectionId =
   | 'view-home'
@@ -205,7 +204,7 @@ export function Header({
 
   const navBtnClass = (key: NavKey) => {
     const isActive = currentNavKey === key;
-    return `ios-tap relative z-10 whitespace-nowrap shrink-0 px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[11.5px] xl:text-[12px] tracking-[0.01em] cursor-pointer select-none ${
+    return `ios-tap relative z-10 whitespace-nowrap shrink-0 px-2 xl:px-3 py-1.5 rounded-full font-label text-[11px] xl:text-[12px] tracking-[0.01em] cursor-pointer select-none ${
       isActive
         ? 'text-white font-semibold'
         : 'font-semibold text-on-surface/80 hover:text-primary'
@@ -282,14 +281,14 @@ export function Header({
         <div
           aria-hidden="true"
           onClick={closeMobileSmooth}
-          className={`lg:hidden fixed inset-0 z-30 bg-[#091A32]/25 backdrop-blur-[4px] ${
+          className={`xl:hidden fixed inset-0 z-30 bg-[#091A32]/25 backdrop-blur-[4px] ${
             mobileClosing ? 'adm-overlay-close' : 'adm-overlay-open'
           }`}
         />
       )}
 
       <div
-        className={`sticky top-0 z-40 px-3 sm:px-5 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+        className={`sticky top-0 z-40 px-2.5 sm:px-5 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
           scrolled ? 'pt-2 sm:pt-2.5' : 'pt-1.5 sm:pt-2'
         }`}
       >
@@ -314,36 +313,38 @@ export function Header({
 
           {/* Single Compact Unified Navigation Row */}
           <div
-            className={`flex items-center justify-between gap-3 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
-              scrolled ? 'px-3 sm:px-4 py-1.5' : 'px-3.5 sm:px-5 py-2'
+            className={`flex items-center justify-between gap-2 sm:gap-3 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+              scrolled ? 'px-2.5 sm:px-4 py-1.5' : 'px-2.5 sm:px-5 py-2'
             }`}
           >
-            {/* Enlarged PSM Brand Lockup */}
+            {/* Full Uncropped Official PSM Brand Lockup */}
             <button
               type="button"
               onClick={onBrandClick}
-              className="ios-tap flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0 text-left cursor-pointer group"
+              className="ios-tap flex items-center gap-2 sm:gap-3 min-w-0 shrink-0 text-left cursor-pointer group"
               aria-label="PSM Home"
             >
               <div
-                className={`rounded-full bg-white border-2 border-primary/15 p-0.5 flex items-center justify-center shrink-0 overflow-hidden shadow-[0_6px_16px_rgba(15,41,74,0.14)] transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-105 group-hover:shadow-[0_10px_22px_rgba(15,41,74,0.22)] ${
-                  scrolled ? 'w-11 h-11 sm:w-[46px] sm:h-[46px]' : 'w-12 h-12 sm:w-[54px] sm:h-[54px]'
+                className={`rounded-xl bg-white/95 flex items-center justify-center shrink-0 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-105 ${
+                  scrolled
+                    ? 'w-10 h-10 sm:w-11 sm:h-11 p-0.5 drop-shadow-[0_3px_8px_rgba(15,41,74,0.16)]'
+                    : 'w-10 h-10 sm:w-[50px] sm:h-[50px] p-0.5 drop-shadow-[0_4px_10px_rgba(15,41,74,0.16)]'
                 }`}
               >
-                <ResilientImage
+                <img
                   src={PSM_IMAGES.logo}
-                  alt="Mir Sher Muhammad Khan Talpur Public School Crest"
-                  className="w-full h-full object-contain rounded-full"
+                  alt="Mir Sher Muhammad Khan Talpur Public School Official Logo"
+                  className="w-full h-full object-contain"
                 />
               </div>
               <div className="flex flex-col leading-tight min-w-0">
-                <span className="font-display text-[15px] sm:text-[16px] font-black tracking-tight uppercase text-primary whitespace-nowrap transition-colors group-hover:text-[#1D4ED8]">
+                <span className="font-display text-[13px] sm:text-[16px] font-black tracking-tight uppercase text-primary whitespace-nowrap transition-colors group-hover:text-[#1D4ED8]">
                   PSM Mirpurkhas
                 </span>
                 <span className="hidden sm:block font-label text-[9.5px] font-semibold tracking-[0.9px] uppercase text-on-surface-variant whitespace-nowrap">
-                  Est. 1980 • {PSM_SCHOOL_INFO.website.replace(/^https?:\/\/|\/$/g, '')}
+                  Est. 1980 · Mirpurkhas
                 </span>
-                <span className="sm:hidden font-label text-[9px] font-semibold tracking-[0.9px] uppercase text-on-surface-variant whitespace-nowrap">
+                <span className="sm:hidden font-label text-[9px] font-semibold tracking-[0.8px] uppercase text-on-surface-variant whitespace-nowrap">
                   Est. 1980
                 </span>
               </div>
@@ -354,7 +355,7 @@ export function Header({
               ref={navRef}
               aria-label="Primary Navigation"
               onMouseLeave={() => setHoveredKey(null)}
-              className="relative hidden lg:flex items-center gap-0.5 xl:gap-1 bg-primary/[0.045] border border-primary/[0.08] rounded-full p-1 shrink-0 backdrop-blur-md"
+              className="relative hidden xl:flex items-center gap-0.5 xl:gap-1 bg-primary/[0.045] border border-primary/[0.08] rounded-full p-1 shrink-0 backdrop-blur-md"
             >
               {/* Subtle Gliding Hover Highlight */}
               <div
@@ -494,9 +495,11 @@ export function Header({
               <button
                 type="button"
                 onClick={onOpenAdmissions}
-                className="ios-tap psm-cta-shine group inline-flex items-center gap-1.5 bg-gradient-to-b from-[#119155] to-accent text-on-accent rounded-full pl-3.5 pr-1.5 py-1.5 font-label text-[12px] font-semibold hover:shadow-[0_10px_22px_-6px_rgba(14,124,71,0.5)] whitespace-nowrap shrink-0 cursor-pointer shadow-[0_6px_14px_-6px_rgba(14,124,71,0.45),inset_0_1px_0_rgba(255,255,255,0.28)]"
+                aria-label="Apply Now"
+                className="ios-tap psm-cta-shine group inline-flex items-center gap-1.5 bg-gradient-to-b from-[#119155] to-accent text-on-accent rounded-full pl-3 sm:pl-3.5 pr-1.5 py-1.5 font-label text-[11.5px] sm:text-[12px] font-semibold hover:shadow-[0_10px_22px_-6px_rgba(14,124,71,0.5)] whitespace-nowrap shrink-0 cursor-pointer shadow-[0_6px_14px_-6px_rgba(14,124,71,0.45),inset_0_1px_0_rgba(255,255,255,0.28)]"
               >
-                <span>Apply Now</span>
+                <span className="sm:hidden">Apply</span>
+                <span className="hidden sm:inline">Apply Now</span>
                 <span
                   className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-on-primary transition-transform duration-300 ease-[cubic-bezier(0.22,1.28,0.36,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                   aria-hidden="true"
@@ -510,7 +513,7 @@ export function Header({
                 aria-label="Toggle Menu"
                 aria-expanded={mobileOpen}
                 onClick={toggleMobile}
-                className="ios-tap lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border border-primary/15 bg-white/85 text-on-surface hover:bg-primary/[0.06] cursor-pointer shadow-xs"
+                className="ios-tap xl:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border border-primary/15 bg-white/85 text-on-surface hover:bg-primary/[0.06] cursor-pointer shadow-xs"
               >
                 <span
                   className={`inline-flex transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
@@ -528,7 +531,7 @@ export function Header({
             <div
               className={`${
                 mobileClosing ? 'ios-drawer-out' : 'ios-drawer-in'
-              } lg:hidden border-t border-primary/[0.08] px-4 py-4 bg-white/95 backdrop-blur-2xl rounded-b-[26px] flex flex-col gap-4 shadow-[0_24px_48px_-14px_rgba(9,26,50,0.28)]`}
+              } xl:hidden border-t border-primary/[0.08] px-4 py-4 bg-white/95 backdrop-blur-2xl rounded-b-[26px] flex flex-col gap-4 shadow-[0_24px_48px_-14px_rgba(9,26,50,0.28)]`}
             >
               {/* Combined About PSM Group */}
               <div className="flex flex-col gap-2">

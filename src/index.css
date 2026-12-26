@@ -622,6 +622,97 @@ html {
   animation: psmFacultyCardIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Interactive Faculty Card Choreography */
+@keyframes psmFacGlowDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(12px, -8px, 0) scale(1.06);
+  }
+}
+
+.psm-fac-card {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 340ms cubic-bezier(0.22, 1.2, 0.36, 1),
+    box-shadow 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease;
+}
+
+.psm-fac-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--fac-accent, linear-gradient(90deg, #0F294A, #0E7C47));
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+
+.psm-fac-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(
+    105deg,
+    transparent,
+    rgba(255, 255, 255, 0.45),
+    transparent
+  );
+  transform: translateX(-140%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.psm-fac-card:hover {
+  transform: translate3d(0, -6px, 0);
+  box-shadow: 0 22px 42px -18px rgba(15, 41, 74, 0.22);
+}
+
+.psm-fac-card:hover::before,
+.psm-fac-card:focus-visible::before {
+  transform: scaleX(1);
+}
+
+.psm-fac-card:hover::after {
+  animation: psmShimmerSlide 800ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.psm-fac-card:active {
+  transform: translate3d(0, -2px, 0) scale(0.985);
+}
+
+.psm-fac-avatar {
+  transition:
+    transform 380ms cubic-bezier(0.22, 1.35, 0.36, 1),
+    box-shadow 300ms ease;
+}
+
+.psm-fac-card:hover .psm-fac-avatar {
+  transform: scale(1.09) rotate(-3deg);
+  box-shadow: 0 10px 22px -8px rgba(15, 41, 74, 0.35);
+}
+
+.psm-fac-badge {
+  transition: transform 360ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.psm-fac-card:hover .psm-fac-badge {
+  transform: scale(1.16) rotate(8deg);
+}
+
+.psm-fac-orb {
+  animation: psmFacGlowDrift 8s ease-in-out infinite;
+}
+
 /* iOS / iPhone-style Fluid Spring Animations for Navigation */
 @keyframes iosPopoverIn {
   0% {
@@ -824,6 +915,203 @@ html {
   box-shadow: 0 14px 30px -18px rgba(15, 41, 74, 0.18);
 }
 
+/* Student Life Editorial Redesign Animations & Low-Fade Scrim */
+@keyframes slFloatSlow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes slFloatAlt {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 7px, 0);
+  }
+}
+
+@keyframes slPillarIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes slDetailIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.sl-hero-float-main {
+  animation: psmPhotoFloat 620ms var(--psm-ease) 80ms both;
+}
+
+.sl-hero-float-a {
+  animation:
+    psmPhotoFloat 640ms var(--psm-ease) 180ms both,
+    slFloatSlow 6.5s ease-in-out 850ms infinite;
+}
+
+.sl-hero-float-b {
+  animation:
+    psmPhotoFloat 640ms var(--psm-ease) 260ms both,
+    slFloatAlt 7.2s ease-in-out 950ms infinite;
+}
+
+.sl-pillar-enter {
+  animation: slPillarIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sl-detail-enter {
+  animation: slDetailIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Crisp low-fade scrim: keeps top 56%+ of every photograph completely bright and vivid */
+.sl-pillar-scrim {
+  background: linear-gradient(
+    to top,
+    rgba(9, 26, 50, 0.72) 0%,
+    rgba(9, 26, 50, 0.34) 20%,
+    rgba(9, 26, 50, 0.08) 36%,
+    rgba(9, 26, 50, 0) 48%
+  );
+  transition: opacity 320ms var(--psm-ease);
+}
+
+.sl-pillar-card {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 360ms cubic-bezier(0.22, 1.2, 0.36, 1),
+    box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease;
+}
+
+.sl-pillar-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #0E7C47 0%, #1D4ED8 55%, #0F294A 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 20;
+}
+
+.sl-pillar-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 50%;
+  background: linear-gradient(
+    105deg,
+    transparent,
+    rgba(255, 255, 255, 0.28),
+    transparent
+  );
+  transform: translateX(-140%);
+  pointer-events: none;
+  z-index: 15;
+}
+
+.sl-pillar-card:hover {
+  transform: translate3d(0, -6px, 0);
+  box-shadow: 0 24px 44px -18px rgba(15, 41, 74, 0.26);
+}
+
+.sl-pillar-card:hover::before,
+.sl-pillar-card:focus-visible::before {
+  transform: scaleX(1);
+}
+
+.sl-pillar-card:hover::after {
+  animation: psmShimmerSlide 820ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sl-pillar-card img {
+  transition:
+    transform 640ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 380ms ease;
+  filter: contrast(1.03) saturate(1.06);
+}
+
+.sl-pillar-card:hover img {
+  transform: scale(1.065);
+  filter: contrast(1.05) saturate(1.1) brightness(1.04);
+}
+
+.sl-pillar-card:active {
+  transform: translate3d(0, -2px, 0) scale(0.985);
+}
+
+.sl-pillar-arrow {
+  transition:
+    transform 320ms cubic-bezier(0.22, 1.35, 0.36, 1),
+    background-color 240ms ease,
+    color 240ms ease;
+}
+
+.sl-pillar-card:hover .sl-pillar-arrow {
+  transform: translate3d(2px, -2px, 0) scale(1.06);
+  background-color: #0E7C47;
+  color: #FFFFFF;
+}
+
+.sl-hub-tile {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1.2, 0.36, 1),
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 280ms ease;
+}
+
+.sl-hub-tile:hover {
+  transform: translate3d(0, -4px, 0);
+  box-shadow: 0 18px 34px -16px rgba(0, 0, 0, 0.42);
+}
+
+.sl-hub-tile:hover .sl-hub-icon {
+  transform: scale(1.14) rotate(-4deg);
+}
+
+.sl-hub-icon {
+  transition: transform 300ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.sl-detail-card {
+  transition:
+    transform 280ms cubic-bezier(0.22, 1.2, 0.36, 1),
+    box-shadow 280ms ease,
+    border-color 220ms ease;
+}
+
+.sl-detail-card:hover {
+  transform: translate3d(0, -4px, 0);
+  box-shadow: 0 16px 32px -16px rgba(15, 41, 74, 0.16);
+  border-color: rgba(29, 78, 216, 0.45);
+}
+
 /* Custom subtle scrollbar hiding for horizontal directories */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
@@ -854,6 +1142,11 @@ html {
   .sl-reveal-1,
   .sl-reveal-2,
   .sl-reveal-3,
+  .sl-hero-float-main,
+  .sl-hero-float-a,
+  .sl-hero-float-b,
+  .sl-pillar-enter,
+  .sl-detail-enter,
   .xcub-reveal-1,
   .xcub-reveal-2,
   .xcub-reveal-3,
@@ -881,14 +1174,27 @@ html {
   .psm-live-ping,
   .psm-pin-pulse,
   .psm-spotlight-in,
-  .psm-faculty-card-in {
+  .psm-faculty-card-in,
+  .psm-fac-orb {
     animation: none !important;
   }
   .footer-nav-link::after,
   .ios-spring-pill,
   .ios-nav-bar,
   .ios-tap,
-  .psm-notice-card {
+  .psm-notice-card,
+  .psm-fac-card,
+  .psm-fac-card::before,
+  .psm-fac-avatar,
+  .psm-fac-badge,
+  .sl-pillar-card,
+  .sl-pillar-card::before,
+  .sl-pillar-card img,
+  .sl-pillar-scrim,
+  .sl-pillar-arrow,
+  .sl-hub-tile,
+  .sl-hub-icon,
+  .sl-detail-card {
     transition: none !important;
   }
 }
