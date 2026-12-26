@@ -30,6 +30,7 @@ interface AdmissionsModalsProps {
   cardOpen: boolean;
   onCloseCard: () => void;
   onOpenCard: () => void;
+  liveConfig?: AdmissionsConfig | null;
 }
 
 const ADMISSIONS_STORAGE_KEY = 'psm_admissions_card_config';
@@ -49,10 +50,12 @@ export function AdmissionsModals({
   cardOpen,
   onCloseCard,
   onOpenCard,
+  liveConfig,
 }: AdmissionsModalsProps) {
-  const [config, setConfig] = useState<AdmissionsConfig>(() =>
+  const [storedConfig, setConfig] = useState<AdmissionsConfig>(() =>
     loadFromStorage(ADMISSIONS_STORAGE_KEY, DEFAULT_ADMISSIONS_CONFIG)
   );
+  const config = liveConfig ?? storedConfig;
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [closingCard, setClosingCard] = useState(false);
   const [closingDetails, setClosingDetails] = useState(false);

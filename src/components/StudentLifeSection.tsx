@@ -41,6 +41,7 @@ import {
 
 interface StudentLifeSectionProps {
   onOpenGalleryLightbox: (items: { src: string; caption: string }[], index: number) => void;
+  liveEvents?: SlCmsRecord[] | null;
 }
 
 const SL_STORAGE_KEY = 'psm_student_life_cms_v2';
@@ -86,7 +87,10 @@ const PILLAR_POSITION_MAP: Record<string, string> = {
   'school-houses': 'object-[center_40%]',
 };
 
-export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSectionProps) {
+export function StudentLifeSection({
+  onOpenGalleryLightbox,
+  liveEvents,
+}: StudentLifeSectionProps) {
   const [cms, setCms] = useState<SlCmsData>(() =>
     loadFromStorage(SL_STORAGE_KEY, DEFAULT_SL_CMS)
   );
@@ -516,8 +520,9 @@ export function StudentLifeSection({ onOpenGalleryLightbox }: StudentLifeSection
     }
 
     if (activeModule === 'events-celebrations' || activeModule === 'events-calendar') {
+      const eventSource = liveEvents ?? cms.events ?? [];
       const allEvents = sortEventsChronologically(
-        (cms.events || []).filter((e) => e.status === 'published')
+        eventSource.filter((e) => e.status === 'published')
       );
       const filteredEvents = allEvents.filter((ev) =>
         matchesEventCategory(ev.meta, eventFilter)

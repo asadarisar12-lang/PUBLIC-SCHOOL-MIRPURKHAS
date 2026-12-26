@@ -1112,6 +1112,110 @@ html {
   border-color: rgba(29, 78, 216, 0.45);
 }
 
+/* XCUBATOR Focus Areas & Track Choreography */
+@keyframes xcubIconDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+@keyframes xcubSpotlightIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.xcub-icon-drift {
+  animation: xcubIconDrift 4.4s ease-in-out infinite;
+}
+
+.xcub-spotlight-in {
+  animation: xcubSpotlightIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.xcub-focus-card {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 340ms cubic-bezier(0.22, 1.25, 0.36, 1),
+    box-shadow 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    background-color 240ms ease;
+}
+
+.xcub-focus-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--xcub-accent, linear-gradient(90deg, #0F294A, #1D4ED8));
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+
+.xcub-focus-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(
+    105deg,
+    transparent,
+    rgba(255, 255, 255, 0.42),
+    transparent
+  );
+  transform: translateX(-140%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.xcub-focus-card:hover,
+.xcub-focus-card[data-active="true"] {
+  transform: translate3d(0, -6px, 0);
+  box-shadow: 0 22px 42px -18px rgba(15, 41, 74, 0.2);
+}
+
+.xcub-focus-card:hover::before,
+.xcub-focus-card:focus-visible::before,
+.xcub-focus-card[data-active="true"]::before {
+  transform: scaleX(1);
+}
+
+.xcub-focus-card:hover::after {
+  animation: psmShimmerSlide 780ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.xcub-focus-card:active {
+  transform: translate3d(0, -2px, 0) scale(0.985);
+}
+
+.xcub-focus-icon {
+  transition:
+    transform 340ms cubic-bezier(0.22, 1.35, 0.36, 1),
+    background-color 240ms ease,
+    color 240ms ease,
+    box-shadow 260ms ease;
+}
+
+.xcub-focus-card:hover .xcub-focus-icon,
+.xcub-focus-card[data-active="true"] .xcub-focus-icon {
+  transform: scale(1.1) rotate(-5deg);
+  box-shadow: 0 10px 22px -10px rgba(15, 41, 74, 0.35);
+}
+
 /* Custom subtle scrollbar hiding for horizontal directories */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
@@ -1151,6 +1255,8 @@ html {
   .xcub-reveal-2,
   .xcub-reveal-3,
   .xcub-process-line,
+  .xcub-icon-drift,
+  .xcub-spotlight-in,
   .adm-overlay-open,
   .adm-overlay-close,
   .adm-card-open,
@@ -1194,7 +1300,10 @@ html {
   .sl-pillar-arrow,
   .sl-hub-tile,
   .sl-hub-icon,
-  .sl-detail-card {
+  .sl-detail-card,
+  .xcub-focus-card,
+  .xcub-focus-card::before,
+  .xcub-focus-icon {
     transition: none !important;
   }
 }

@@ -473,7 +473,12 @@ const RESULT_QUICK: Record<string, { shortOffice: string; status: string; phone?
   },
 };
 
-export function PortalHubSection() {
+interface PortalHubSectionProps {
+  liveNotices?: SchoolNotice[] | null;
+}
+
+export function PortalHubSection({ liveNotices }: PortalHubSectionProps = {}) {
+  const activeNotices = liveNotices && liveNotices.length > 0 ? liveNotices : PSM_NOTICES;
   const [activeTab, setActiveTab] = useState<HubTab>('notices');
   const [noticeTag, setNoticeTag] = useState<'All' | SchoolNotice['tag']>('All');
   const [noticeQuery, setNoticeQuery] = useState('');
@@ -495,20 +500,23 @@ export function PortalHubSection() {
   useEffect(() => {
     if (spotlightPaused || activeNoticeId || previewDoc) return;
     const id = window.setInterval(() => {
-      setSpotlightIdx((prev) => (prev + 1) % PSM_NOTICES.length);
+      setSpotlightIdx((prev) => (prev + 1) % activeNotices.length);
     }, 5000);
     return () => window.clearInterval(id);
-  }, [spotlightPaused, activeNoticeId, previewDoc]);
+  }, [spotlightPaused, activeNoticeId, previewDoc, activeNotices.length]);
 
-  const currentSpotlight = PSM_NOTICES[spotlightIdx] ?? PSM_NOTICES[0];
+  const currentSpotlight = activeNotices[spotlightIdx % activeNotices.length] ?? activeNotices[0];
 
-  const stepSpotlight = useCallback((dir: -1 | 1) => {
-    setSpotlightIdx((prev) => (prev + dir + PSM_NOTICES.length) % PSM_NOTICES.length);
-  }, []);
+  const stepSpotlight = useCallback(
+    (dir: -1 | 1) => {
+      setSpotlightIdx((prev) => (prev + dir + activeNotices.length) % activeNotices.length);
+    },
+    [activeNotices.length]
+  );
 
   const filteredNotices = useMemo(() => {
     const q = noticeQuery.trim().toLowerCase();
-    return PSM_NOTICES.filter((n) => {
+    return activeNotices.filter((n) => {
       if (noticeTag !== 'All' && n.tag !== noticeTag) return false;
       if (!q) return true;
       return (
@@ -518,7 +526,7 @@ export function PortalHubSection() {
         n.tag.toLowerCase().includes(q)
       );
     });
-  }, [noticeTag, noticeQuery]);
+  }, [activeNotices, noticeTag, noticeQuery]);
 
   const filteredDocs = useMemo(() => {
     if (docCategory === 'All') return REAL_DOWNLOAD_DOCS;
@@ -526,8 +534,8 @@ export function PortalHubSection() {
   }, [docCategory]);
 
   const activeNotice = useMemo(
-    () => (activeNoticeId ? PSM_NOTICES.find((n) => n.id === activeNoticeId) ?? null : null),
-    [activeNoticeId]
+    () => (activeNoticeId ? activeNotices.find((n) => n.id === activeNoticeId) ?? null : null),
+    [activeNoticeId, activeNotices]
   );
 
   const activeNoticeIdx = useMemo(
@@ -553,12 +561,12 @@ export function PortalHubSection() {
   const stepNotice = useCallback(
     (dir: -1 | 1) => {
       if (!activeNoticeId) return;
-      const list = filteredNotices.length > 0 ? filteredNotices : PSM_NOTICES;
+      const list = filteredNotices.length > 0 ? filteredNotices : activeNotices;
       const idx = list.findIndex((n) => n.id === activeNoticeId);
       if (idx === -1) return;
       setActiveNoticeId(list[(idx + dir + list.length) % list.length].id);
     },
-    [activeNoticeId, filteredNotices]
+    [activeNoticeId, filteredNotices, activeNotices]
   );
 
   const openDocPreview = useCallback((doc: RealDownloadDoc) => {
@@ -684,7 +692,7 @@ export function PortalHubSection() {
           >
             {(
               [
-                { id: 'notices', label: 'Notices', count: PSM_NOTICES.length },
+                { id: 'notices', label: 'Notices', count: activeNotices.length },
                 { id: 'downloads', label: 'Downloads', count: REAL_DOWNLOAD_DOCS.length },
                 { id: 'results', label: 'Results', count: PSM_RESULTS_PORTALS.length },
               ] as const
@@ -744,7 +752,7 @@ export function PortalHubSection() {
 
           <div className="shrink-0 flex items-center gap-1 pl-2 border-l border-outline">
             <span className="hidden md:inline font-label text-[11px] text-on-surface-variant tabular-nums mr-1 whitespace-nowrap">
-              {spotlightIdx + 1}/{PSM_NOTICES.length}
+              {(spotlightIdx % activeNotices.length) + 1}/{activeNotices.length}
             </span>
             <button
               type="button"
@@ -1146,7 +1154,7 @@ export function PortalHubSection() {
                   <span className="font-label text-xs font-medium text-on-surface-variant tabular-nums">
                     {activeNoticeIdx >= 0
                       ? `${activeNoticeIdx + 1} / ${filteredNotices.length}`
-                      : `${PSM_NOTICES.findIndex((n) => n.id === activeNotice.id) + 1} / ${PSM_NOTICES.length}`}
+                      : `${activeNotices.findIndex((n) => n.id === activeNotice.id) + 1} / ${activeNotices.length}`}
                   </span>
                   <button
                     type="button"

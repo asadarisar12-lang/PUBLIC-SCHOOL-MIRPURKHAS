@@ -9,6 +9,7 @@ import annualEventsImg from '../assets/images/psm_annual_events_cropped.jpg';
 import healthWellbeingImg from '../assets/images/psm_health_wellbeing_1798202528642.jpg';
 import schoolHousesImg from '../assets/images/psm_school_houses_1798202527776.jpg';
 import psmSchoolCrestImg from '../assets/images/psm_official_logo.png';
+import psmPrincipalImg from '../assets/images/psm_principal_cropped.jpg';
 
 export const PSM_CAMPUS_PHOTOS = {
   hostel: hostelCampusImg,
@@ -21,6 +22,7 @@ export const PSM_CAMPUS_PHOTOS = {
   annualEvents: annualEventsImg,
   healthWellbeing: healthWellbeingImg,
   schoolHouses: schoolHousesImg,
+  principal: psmPrincipalImg,
 } as const;
 
 export const PSM_IMAGES = {
@@ -642,6 +644,26 @@ export const PSM_SCHOOL_INFO = {
   officeHours: '8:00 AM – 2:00 PM (Mon – Sat)',
   governance:
     'Governed by the Board of Governors (BoG), chaired by the Commissioner of Mirpurkhas Division alongside official and prominent citizen members.',
+} as const;
+
+export const PSM_PRINCIPAL_PROFILE = {
+  name: 'Prof. Engr. Imran Ahmed Larik',
+  role: 'Principal / Executive Head',
+  institution: 'Mir Sher Muhammad Khan Talpur Public School, Mirpurkhas',
+  photo: psmPrincipalImg,
+  phone: '+92 333 2684955',
+  email: 'Principal@psm.edu.pk',
+  qualifications: 'BE (MUET) · M.Ed (AKU-EB) · M.Phil / MS Education',
+  previousRole: 'Formerly served as Principal at Public School Hyderabad',
+  academicFocus: 'BISE Mirpurkhas & AKU-EB, STREAM, XCUBATOR & teacher development',
+  quote:
+    'Education is not merely the acquisition of knowledge, but the holistic development of every student — nurturing academic excellence, character building, leadership, and innovation.',
+  fullMessage: [
+    'Welcome to Mir Sher Muhammad Khan Talpur Public School, Mirpurkhas. Our institution reflects the vision, values, achievements, and aspirations of a school dedicated to excellence in education since 1980.',
+    'At PSM, we believe education is not merely the acquisition of knowledge, but the holistic development of every student. We strive to create an environment where young minds think critically, embrace challenges, and grow into confident, compassionate, and responsible citizens.',
+    'Our students benefit from qualified faculty, modern teaching methodologies, science and computer laboratories, an Innovation & Incubation Center, smart learning resources, and extensive sports facilities under both BISE Mirpurkhas and AKU-EB Karachi.',
+    'I am deeply grateful to our Board of Governors for their visionary leadership. Together, let us continue our journey of learning, innovation, and excellence.',
+  ],
 } as const;
 
 export interface CampusStat {

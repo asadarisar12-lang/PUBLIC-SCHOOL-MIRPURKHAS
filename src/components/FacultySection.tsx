@@ -27,6 +27,7 @@ import { AnimatedStat, ScrollReveal } from './ScrollReveal';
 
 interface FacultySectionProps {
   initialDepartmentSlug?: string;
+  liveFaculty?: FacultyMember[] | null;
 }
 
 const CAMPUS_TABS: { id: 'all' | FacultyCampus; label: string }[] = [
@@ -115,7 +116,15 @@ function getDeptSummary(member: FacultyMember): string {
     : `Teaches and mentors students in ${member.department} at PSM Mirpurkhas.`;
 }
 
-export function FacultySection({ initialDepartmentSlug = 'all' }: FacultySectionProps) {
+export function FacultySection({
+  initialDepartmentSlug = 'all',
+  liveFaculty,
+}: FacultySectionProps) {
+  const facultyList = useMemo(
+    () => (liveFaculty && liveFaculty.length > 0 ? liveFaculty : PSM_FACULTY_DIRECTORY),
+    [liveFaculty]
+  );
+
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | FacultyCategory>('all');
   const [campusFilter, setCampusFilter] = useState<'all' | FacultyCampus>('all');
@@ -139,7 +148,7 @@ export function FacultySection({ initialDepartmentSlug = 'all' }: FacultySection
 
   const deptOptions = useMemo(() => {
     const map = new Map<string, { slug: string; name: string; count: number }>();
-    PSM_FACULTY_DIRECTORY.forEach((f) => {
+    facultyList.forEach((f) => {
       const existing = map.get(f.departmentSlug);
       if (existing) {
         existing.count += 1;
@@ -152,13 +161,13 @@ export function FacultySection({ initialDepartmentSlug = 'all' }: FacultySection
       }
     });
     return Array.from(map.values());
-  }, []);
+  }, [facultyList]);
 
   const roleTabs = useMemo(() => {
     const byCampus =
       campusFilter === 'all'
-        ? PSM_FACULTY_DIRECTORY
-        : PSM_FACULTY_DIRECTORY.filter((f) => f.campus === campusFilter || f.campus === 'Both');
+        ? facultyList
+        : facultyList.filter((f) => f.campus === campusFilter || f.campus === 'Both');
     return [
       { id: 'all' as const, label: 'All', count: byCampus.length },
       {
@@ -177,11 +186,11 @@ export function FacultySection({ initialDepartmentSlug = 'all' }: FacultySection
         count: byCampus.filter((f) => f.category === 'primary').length,
       },
     ];
-  }, [campusFilter]);
+  }, [campusFilter, facultyList]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return PSM_FACULTY_DIRECTORY.filter((f) => {
+    return facultyList.filter((f) => {
       if (roleFilter !== 'all' && f.category !== roleFilter) return false;
       if (campusFilter !== 'all' && f.campus !== campusFilter && f.campus !== 'Both') return false;
       if (deptFilter !== 'all' && f.departmentSlug !== deptFilter) return false;
@@ -193,7 +202,7 @@ export function FacultySection({ initialDepartmentSlug = 'all' }: FacultySection
         (f.extraRole ? f.extraRole.toLowerCase().includes(q) : false)
       );
     });
-  }, [query, roleFilter, campusFilter, deptFilter]);
+  }, [query, roleFilter, campusFilter, deptFilter, facultyList]);
 
   const showGroupedByRole =
     groupMode === 'role' &&
@@ -269,12 +278,12 @@ export function FacultySection({ initialDepartmentSlug = 'all' }: FacultySection
 
   const selectedColleagues = useMemo(() => {
     if (!selectedMember) return [];
-    return PSM_FACULTY_DIRECTORY.filter(
+    return facultyList.filter(
       (f) => f.departmentSlug === selectedMember.departmentSlug && f.name !== selectedMember.name
     );
-  }, [selectedMember]);
+  }, [selectedMember, facultyList]);
 
-  const hodCount = PSM_FACULTY_DIRECTORY.filter((f) => f.isHod).length;
+  const hodCount = facultyList.filter((f) => f.isHod).length;
   const hasFilters =
     Boolean(query.trim()) ||
     roleFilter !== 'all' ||
@@ -384,7 +393,7 @@ export function FacultySection({ initialDepartmentSlug = 'all' }: FacultySection
             <div className="grid grid-cols-3 sm:flex items-center gap-2 sm:gap-3 shrink-0">
               <div className="rounded-2xl bg-white/10 border border-white/15 px-3 sm:px-4 py-2.5 text-center sm:min-w-[82px]">
                 <span className="font-display text-lg sm:text-2xl font-black block leading-none tabular-nums">
-                  <AnimatedStat target={PSM_FACULTY_DIRECTORY.length} durationMs={900} />
+                  <AnimatedStat target={facultyList.length} durationMs={900} />
                 </span>
                 <span className="font-label text-[10.5px] text-emerald-300 font-semibold mt-1 block">
                   Listed
@@ -400,7 +409,7 @@ export function FacultySection({ initialDepartmentSlug = 'all' }: FacultySection
               </div>
               <div className="rounded-2xl bg-white/10 border border-white/15 px-3 sm:px-4 py-2.5 text-center sm:min-w-[82px]">
                 <span className="font-display text-lg sm:text-2xl font-black block leading-none tabular-nums">
-                  <AnimatedStat target={120} suffix="+" durationMs={1200} />
+                  <AnimatedStat target={Math.max(120, facultyList.length)} suffix="+" durationMs={1200} />
                 </span>
                 <span className="font-label text-[10.5px] text-emerald-300 font-semibold mt-1 block">
                   Total Staff
@@ -520,7 +529,7 @@ export function FacultySection({ initialDepartmentSlug = 'all' }: FacultySection
                 aria-label="Filter by subject"
                 className="sm:w-56 px-3.5 py-2 rounded-xl border border-outline bg-surface-container font-label text-xs font-semibold text-on-surface focus:outline-none focus:border-primary cursor-pointer"
               >
-                <option value="all">All Subjects ({PSM_FACULTY_DIRECTORY.length})</option>
+                <option value="all">All Subjects ({facultyList.length})</option>
                 {deptOptions.map((d) => (
                   <option key={d.slug} value={d.slug}>
                     {d.name} ({d.count})
@@ -543,7 +552,7 @@ export function FacultySection({ initialDepartmentSlug = 'all' }: FacultySection
           <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-on-surface-variant">
             <span className="tabular-nums">
               Showing <strong className="text-primary">{filtered.length}</strong> of{' '}
-              {PSM_FACULTY_DIRECTORY.length} listed faculty members
+              {facultyList.length} listed faculty members
             </span>
             <span className="hidden sm:inline">
               Tap any card to view campus, qualifications &amp; colleagues.

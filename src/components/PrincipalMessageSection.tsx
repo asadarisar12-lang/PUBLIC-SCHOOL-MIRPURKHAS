@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import {
   PSM_BOG_BODIES,
-  PSM_IMAGES,
+  PSM_CAMPUS_PHOTOS,
   PSM_LEADERSHIP_DIRECTORY,
   PSM_SCHOOL_INFO,
 } from '../data/psmData';
@@ -96,11 +96,11 @@ export function PrincipalMessageSection({ onOpenTeamModal }: PrincipalMessageSec
                     }}
                     aria-hidden="true"
                   />
-                  <div className="relative w-[72px] h-[72px] rounded-full bg-primary border-2 border-white/25 p-1.5 flex items-center justify-center">
+                  <div className="relative w-[72px] h-[72px] rounded-full bg-primary border-2 border-white/30 overflow-hidden">
                     <ResilientImage
-                      src={PSM_IMAGES.logo}
-                      alt="PSM Crest"
-                      className="w-full h-full object-contain rounded-full"
+                      src={PSM_CAMPUS_PHOTOS.principal}
+                      alt={principal.name}
+                      className="w-full h-full object-cover object-[center_18%]"
                     />
                   </div>
                 </div>

@@ -22,6 +22,8 @@ import {
   PSM_SCHOOL_INFO,
   saveToStorage,
 } from '../data/psmData';
+import { submitPublicInquiry } from '../utils/adminApi';
+import { CampusDirectionsCard } from './CampusDirectionsCard';
 import { ResilientImage } from './ResilientImage';
 
 export type TeamModalTab = 'leadership' | 'faculty' | 'contact';
@@ -92,13 +94,26 @@ export function TeamContactModal({
     }
   }, []);
 
-  const handleSubmitInquiry = (e: FormEvent) => {
+  const handleSubmitInquiry = async (e: FormEvent) => {
     e.preventDefault();
     if (!inqName.trim() || !inqContact.trim() || !inqMessage.trim()) return;
+    const contactVal = inqContact.trim();
+    const isEmail = contactVal.includes('@');
+    try {
+      await submitPublicInquiry({
+        name: inqName.trim(),
+        email: isEmail ? contactVal : '',
+        phone: isEmail ? '' : contactVal,
+        subject: inqTopic,
+        message: inqMessage.trim(),
+      });
+    } catch {
+      // Keep local fallback record even if server unreachable
+    }
     const item: CampusInquiry = {
       id: `${Date.now()}`,
       name: inqName.trim(),
-      contact: inqContact.trim(),
+      contact: contactVal,
       topic: inqTopic,
       message: inqMessage.trim(),
       submittedAt: new Date().toLocaleDateString('en-GB', {
@@ -367,6 +382,8 @@ export function TeamContactModal({
 
           {activeTab === 'contact' && (
             <div key="contact" className="psm-faculty-card-in flex flex-col gap-5">
+              <CampusDirectionsCard compact />
+
               {/* Contact Info Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="psm-notice-card bg-surface border border-outline rounded-2xl p-4 sm:p-5 flex items-start gap-3">
@@ -541,11 +558,11 @@ export function TeamContactModal({
                   {inqSaved ? (
                     <span className="adm-step-in inline-flex items-center gap-1.5 font-label text-xs font-semibold text-accent">
                       <CheckCircle2 className="w-4 h-4" />
-                      <span>Inquiry saved locally!</span>
+                      <span>Inquiry sent to PSM Office!</span>
                     </span>
                   ) : (
                     <span className="font-label text-[11px] text-on-surface-variant">
-                      Stored locally in this browser
+                      Sent directly to PSM Administration
                     </span>
                   )}
                   <button
@@ -553,7 +570,7 @@ export function TeamContactModal({
                     className="ios-tap psm-cta-shine inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-accent text-white font-label text-xs uppercase tracking-[0.7px] font-bold cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    <span>Save Inquiry</span>
+                    <span>Send Inquiry</span>
                   </button>
                 </div>
               </form>

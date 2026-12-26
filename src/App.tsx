@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AboutSection } from './components/AboutSection';
 import { AcademicsSection, loadDepartments } from './components/AcademicsSection';
+import { AdminLoginModal } from './components/AdminLoginModal';
+import { AdminPanelSection } from './components/AdminPanelSection';
 import { AdmissionsModals } from './components/AdmissionsModals';
 import { CampusStatsStrip } from './components/CampusStatsStrip';
 import { CommunityPortalSection } from './components/CommunityPortalSection';
@@ -10,21 +12,27 @@ import { FacultySection } from './components/FacultySection';
 import { Footer } from './components/Footer';
 import { GallerySection } from './components/GallerySection';
 import { Header, NavSectionId } from './components/Header';
+import { HeritageSection } from './components/HeritageSection';
 import { HeroSection } from './components/HeroSection';
 import { HomeExploreHub } from './components/HomeExploreHub';
+import { HomePrincipalSection } from './components/HomePrincipalSection';
 import { IntroOverlay } from './components/IntroOverlay';
 import { LightboxItem, LightboxModal } from './components/LightboxModal';
 import { PortalHubSection } from './components/PortalHubSection';
 import { PrincipalMessageSection } from './components/PrincipalMessageSection';
+import { SearchModal } from './components/SearchModal';
 import { StudentLifeSection } from './components/StudentLifeSection';
 import { TeamContactModal, TeamModalTab } from './components/TeamContactModal';
 import { XcubatorSection } from './components/XcubatorSection';
-import { Department } from './data/psmData';
+import { Department, PSM_FACULTY_DIRECTORY, PSM_NOTICES } from './data/psmData';
+import { AdminSessionUser, PublicCmsBundle, fetchPublicCms } from './utils/adminApi';
 import { lockBodyScroll, resetBodyScrollLock, scrollToSectionId } from './utils/scrollLock';
+import type { SearchTarget } from './utils/siteSearch';
 
 type PageRoute =
   | 'home'
   | 'about'
+  | 'heritage'
   | 'academics'
   | 'departments'
   | 'faculty'
@@ -33,11 +41,13 @@ type PageRoute =
   | 'xcubator'
   | 'gallery'
   | 'resources'
-  | 'community';
+  | 'community'
+  | 'admin';
 
 const ROUTE_TO_NAV_ID: Record<PageRoute, NavSectionId> = {
   home: 'view-home',
   about: 'about-psm-section',
+  heritage: 'heritage-section',
   academics: 'academics-section',
   departments: 'departments-section',
   faculty: 'faculty-section',
@@ -47,11 +57,13 @@ const ROUTE_TO_NAV_ID: Record<PageRoute, NavSectionId> = {
   gallery: 'view-gallery',
   resources: 'resources-portal-section',
   community: 'community-portal-section',
+  admin: 'admin-panel-section',
 };
 
 const NAV_ID_TO_ROUTE: Record<NavSectionId, PageRoute> = {
   'view-home': 'home',
   'about-psm-section': 'about',
+  'heritage-section': 'heritage',
   'leadership-governance-section': 'about',
   'academics-section': 'academics',
   'departments-section': 'departments',
@@ -62,6 +74,7 @@ const NAV_ID_TO_ROUTE: Record<NavSectionId, PageRoute> = {
   'view-gallery': 'gallery',
   'resources-portal-section': 'resources',
   'community-portal-section': 'community',
+  'admin-panel-section': 'admin',
   'psm-premium-footer': 'home',
 };
 
@@ -70,6 +83,7 @@ const ACTIVE_ROUTE_KEY = 'psm_active_route';
 const VALID_ROUTES: readonly PageRoute[] = [
   'home',
   'about',
+  'heritage',
   'academics',
   'departments',
   'faculty',
@@ -79,6 +93,7 @@ const VALID_ROUTES: readonly PageRoute[] = [
   'gallery',
   'resources',
   'community',
+  'admin',
 ];
 
 function isValidRoute(value: string): value is PageRoute {
@@ -104,9 +119,47 @@ export default function App() {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [introVisible, setIntroVisible] = useState(false);
   const [admissionsOpen, setAdmissionsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [adminUser, setAdminUser] = useState<AdminSessionUser | null>(null);
+  const [publicCms, setPublicCms] = useState<PublicCmsBundle | null>(null);
   const [teamTab, setTeamTab] = useState<TeamModalTab | null>(null);
   const [lightbox, setLightbox] = useState<{ items: LightboxItem[]; index: number } | null>(null);
   const introTimerRef = useRef<number | null>(null);
+
+  const refreshPublicCms = useCallback(() => {
+    fetchPublicCms()
+      .then((bundle) => setPublicCms(bundle))
+      .catch(() => {
+        // Fallback smoothly to static defaults if backend not reachable
+      });
+  }, []);
+
+  useEffect(() => {
+    refreshPublicCms();
+  }, [refreshPublicCms]);
+
+  const effectiveDepartments = departments.map((dept) => {
+    const ov = publicCms?.departmentOverrides?.[dept.slug];
+    if (!ov) return dept;
+    return {
+      ...dept,
+      ...(ov.scope ? { scope: ov.scope } : {}),
+      ...(ov.desc ? { desc: ov.desc } : {}),
+      ...(typeof ov.published === 'boolean' ? { published: ov.published } : {}),
+    };
+  });
+
+  const effectiveFaculty =
+    publicCms?.facultyOverride && publicCms.facultyOverride.length > 0
+      ? publicCms.facultyOverride
+      : PSM_FACULTY_DIRECTORY;
+
+  const effectiveNotices =
+    publicCms?.noticesOverride && publicCms.noticesOverride.length > 0
+      ? publicCms.noticesOverride
+      : PSM_NOTICES;
 
   useEffect(() => {
     try {
@@ -123,7 +176,7 @@ export default function App() {
 
       if (isValidRoute(lower)) {
         setActivePage(lower);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: 'auto' });
       } else if (rawHash && document.getElementById(rawHash)) {
         scrollToSectionId(rawHash);
       }
@@ -136,7 +189,7 @@ export default function App() {
         event.state && typeof event.state.route === 'string' ? event.state.route : '';
       if (isValidRoute(stateRoute)) {
         setActivePage(stateRoute);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: 'auto' });
         return;
       }
       applyRouteFromLocation();
@@ -169,18 +222,30 @@ export default function App() {
   }, [activePage]);
 
   useEffect(() => {
-    const shouldLock = admissionsOpen || teamTab !== null || lightbox !== null;
+    const onShortcut = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onShortcut);
+    return () => window.removeEventListener('keydown', onShortcut);
+  }, []);
+
+  useEffect(() => {
+    const shouldLock =
+      admissionsOpen || searchOpen || loginOpen || teamTab !== null || lightbox !== null;
     if (shouldLock) {
       return lockBodyScroll();
     }
     return undefined;
-  }, [admissionsOpen, teamTab, lightbox]);
+  }, [admissionsOpen, searchOpen, loginOpen, teamTab, lightbox]);
 
   useEffect(() => {
-    if (!admissionsOpen && teamTab === null && lightbox === null) {
+    if (!admissionsOpen && !searchOpen && !loginOpen && teamTab === null && lightbox === null) {
       resetBodyScrollLock();
     }
-  }, [activePage, admissionsOpen, teamTab, lightbox]);
+  }, [activePage, admissionsOpen, searchOpen, loginOpen, teamTab, lightbox]);
 
   useEffect(() => {
     return () => {
@@ -215,12 +280,12 @@ export default function App() {
             const y = target.getBoundingClientRect().top + window.scrollY - 88;
             window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
           } else {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            window.scrollTo({ top: 0, behavior: 'auto' });
           }
         }, 60);
       });
     } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, []);
 
@@ -277,6 +342,25 @@ export default function App() {
     setLightbox({ items, index });
   }, []);
 
+  const handleSearchTarget = useCallback(
+    (target: SearchTarget) => {
+      if (target.kind === 'admissions') {
+        setAdmissionsOpen(true);
+        return;
+      }
+      if (target.kind === 'team') {
+        setTeamTab(target.tab);
+        return;
+      }
+      if (target.kind === 'faculty') {
+        handleOpenFaculty(target.departmentSlug);
+        return;
+      }
+      handleNavigateSection(target.sectionId as NavSectionId);
+    },
+    [handleNavigateSection, handleOpenFaculty]
+  );
+
   return (
     <div className="min-h-screen flex flex-col overflow-x-clip bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
       <IntroOverlay visible={introVisible} />
@@ -284,11 +368,40 @@ export default function App() {
       <Header
         activeSection={ROUTE_TO_NAV_ID[activePage]}
         scrollProgress={scrollProgress}
+        isAdminAuthenticated={Boolean(adminToken && adminUser)}
         onBrandClick={handleBrandClick}
         onNavigateSection={handleNavigateSection}
         onOpenAdmissions={() => setAdmissionsOpen(true)}
+        onOpenSearch={() => setSearchOpen(true)}
+        onOpenLogin={() => setLoginOpen(true)}
         onOpenTeamModal={(tab) => setTeamTab(tab)}
       />
+
+      {activePage !== 'admin' &&
+        publicCms?.siteControls?.bannerEnabled &&
+        publicCms.siteControls.bannerText && (
+          <div id="psm-campus-banner" className="px-2.5 sm:px-5 mt-2">
+            <div className="max-w-[1380px] mx-auto rounded-2xl bg-[#0E7C47] text-white px-4 py-2 shadow-sm border border-[#0E7C47]/20">
+              <div className="flex flex-wrap items-center justify-center gap-2.5 text-xs sm:text-[13px] font-body text-center">
+                <span className="font-medium">{publicCms.siteControls.bannerText}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = publicCms.siteControls?.bannerTargetRoute;
+                    if (target === 'admissions') {
+                      setAdmissionsOpen(true);
+                    } else if (target) {
+                      navigateToPage(target);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full bg-white text-primary px-3 py-0.5 font-label text-[11px] font-bold hover:bg-surface cursor-pointer transition-colors shrink-0"
+                >
+                  {publicCms.siteControls.bannerLinkLabel || 'View Details'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
       <main key={`${activePage}-${facultyDeptFilter}`} className="psm-page-enter flex-1">
         {activePage === 'home' && (
@@ -299,6 +412,11 @@ export default function App() {
               onOpenLightbox={handleOpenLightbox}
             />
             <CampusStatsStrip />
+            <HomePrincipalSection
+              onOpenLightbox={handleOpenLightbox}
+              onOpenAbout={() => navigateToPage('about')}
+              siteControls={publicCms?.siteControls ?? null}
+            />
             <HomeExploreHub onNavigateSection={handleNavigateSection} />
           </>
         )}
@@ -310,9 +428,16 @@ export default function App() {
           </>
         )}
 
+        {activePage === 'heritage' && (
+          <HeritageSection
+            onOpenLightbox={handleOpenLightbox}
+            customAchievers={publicCms?.customAchievers ?? []}
+          />
+        )}
+
         {activePage === 'academics' && (
           <AcademicsSection
-            departments={departments}
+            departments={effectiveDepartments}
             onUpdateDepartments={setDepartments}
             onOpenLightbox={handleOpenLightbox}
             onOpenDepartments={() => navigateToPage('departments')}
@@ -322,14 +447,17 @@ export default function App() {
 
         {activePage === 'departments' && (
           <DepartmentsSection
-            departments={departments}
+            departments={effectiveDepartments}
             onOpenLightbox={handleOpenLightbox}
             onOpenFaculty={handleOpenFaculty}
           />
         )}
 
         {activePage === 'faculty' && (
-          <FacultySection initialDepartmentSlug={facultyDeptFilter} />
+          <FacultySection
+            initialDepartmentSlug={facultyDeptFilter}
+            liveFaculty={effectiveFaculty}
+          />
         )}
 
         {activePage === 'facilities' && (
@@ -340,7 +468,10 @@ export default function App() {
         )}
 
         {activePage === 'student-life' && (
-          <StudentLifeSection onOpenGalleryLightbox={handleOpenGalleryLightbox} />
+          <StudentLifeSection
+            onOpenGalleryLightbox={handleOpenGalleryLightbox}
+            liveEvents={publicCms?.eventsOverride ?? null}
+          />
         )}
 
         {activePage === 'xcubator' && (
@@ -355,30 +486,53 @@ export default function App() {
           />
         )}
 
-        {activePage === 'resources' && <PortalHubSection />}
+        {activePage === 'resources' && (
+          <PortalHubSection liveNotices={publicCms?.noticesOverride ?? null} />
+        )}
 
         {activePage === 'community' && (
-          <CommunityPortalSection onOpenAdmissions={() => setAdmissionsOpen(true)} />
+          <CommunityPortalSection
+            onOpenAdmissions={() => setAdmissionsOpen(true)}
+            liveVacancies={publicCms?.vacanciesOverride ?? null}
+          />
+        )}
+
+        {activePage === 'admin' && (
+          <AdminPanelSection
+            token={adminToken}
+            admin={adminUser}
+            baseDepartments={departments}
+            onOpenLogin={() => setLoginOpen(true)}
+            onBackToSite={() => navigateToPage('home')}
+            onSignOut={() => {
+              setAdminToken(null);
+              setAdminUser(null);
+            }}
+            onCmsSynced={refreshPublicCms}
+          />
         )}
       </main>
 
-      <Footer
-        onNavigateSection={handleNavigateSection}
-        onOpenAdmissions={() => setAdmissionsOpen(true)}
-        onOpenTeamModal={(tab) => setTeamTab(tab)}
-      />
+      {activePage !== 'admin' && (
+        <Footer
+          onNavigateSection={handleNavigateSection}
+          onOpenAdmissions={() => setAdmissionsOpen(true)}
+          onOpenTeamModal={(tab) => setTeamTab(tab)}
+        />
+      )}
 
       <AdmissionsModals
         cardOpen={admissionsOpen}
         onCloseCard={() => setAdmissionsOpen(false)}
         onOpenCard={() => setAdmissionsOpen(true)}
+        liveConfig={publicCms?.admissionsOverride ?? null}
       />
 
       <TeamContactModal
         activeTab={teamTab}
         onChangeTab={setTeamTab}
         onClose={() => setTeamTab(null)}
-        departments={departments}
+        departments={effectiveDepartments}
       />
 
       <LightboxModal
@@ -389,6 +543,23 @@ export default function App() {
           setLightbox((prev) => (prev ? { ...prev, index } : prev))
         }
         onClose={() => setLightbox(null)}
+      />
+      <SearchModal
+        open={searchOpen}
+        departments={effectiveDepartments}
+        faculty={effectiveFaculty}
+        notices={effectiveNotices}
+        onClose={() => setSearchOpen(false)}
+        onSelectTarget={handleSearchTarget}
+      />
+      <AdminLoginModal
+        open={loginOpen}
+        onClose={() => setLoginOpen(false)}
+        onAuthenticated={(token, user) => {
+          setAdminToken(token);
+          setAdminUser(user);
+          navigateToPage('admin');
+        }}
       />
     </div>
   );

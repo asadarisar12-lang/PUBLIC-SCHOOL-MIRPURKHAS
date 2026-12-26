@@ -27,7 +27,7 @@ const EXPLORE_PAGES: {
     kicker: 'PREP TO CLASS XII',
     title: 'Academics & Journey',
     desc: '4-stage Academic Journey, BISE Mirpurkhas & AKU-EB pathways, and higher streams.',
-    img: PSM_IMAGES.academic1,
+    img: PSM_CAMPUS_PHOTOS.olympiad,
   },
   {
     id: 'departments-section',
@@ -41,27 +41,27 @@ const EXPLORE_PAGES: {
     kicker: '120+ EDUCATORS',
     title: 'Faculty Members',
     desc: 'Browse HODs, coordinators, subject specialists, and teachers across every academic wing.',
-    img: PSM_IMAGES.visit,
+    img: PSM_CAMPUS_PHOTOS.studentCouncil,
   },
   {
     id: 'campus-facilities-section',
     kicker: 'RESIDENTIAL CAMPUS',
     title: 'Facilities & Hostels',
-    desc: 'Four hostels, central library, sports grounds, 24/7 dispensary, SEF & parent portal.',
+    desc: 'Four hostels, central library, sports grounds, 24/7 medical care, and SEF seats.',
     img: PSM_CAMPUS_PHOTOS.hostel,
   },
   {
     id: 'student-life-section',
     kicker: '10 CAMPUS PILLARS',
     title: 'Student Life',
-    desc: 'Sports, clubs, student council, events calendar, house leaderboard, and achievements.',
+    desc: 'Sports, clubs, student council, events calendar, and media gallery.',
     img: PSM_CAMPUS_PHOTOS.sportsGround,
   },
   {
     id: 'xcubator-hero',
     kicker: 'INNOVATION CENTER',
     title: 'XCUBATOR & STEAM',
-    desc: 'AI, coding, robotics, student projects, and Huawei ICT competition readiness.',
+    desc: 'AI, coding, robotics, innovation tracks, and Huawei ICT competition readiness.',
     img: PSM_CAMPUS_PHOTOS.roboticsLab,
   },
   {
@@ -85,13 +85,20 @@ const EXPLORE_PAGES: {
     desc: 'Fee concessions, SEF/SSESP aid, faculty vacancies, tenders, and Alumni Connect.',
     img: PSM_IMAGES.schoolActivity,
   },
+  {
+    id: 'heritage-section',
+    kicker: 'OFFICIAL ARCHIVES',
+    title: 'Heritage & Records',
+    desc: "Chairman's message, former principals, board achievers, donors, SMT & directions.",
+    img: PSM_CAMPUS_PHOTOS.annualEvents,
+  },
 ];
 
 export function HomeExploreHub({ onNavigateSection }: HomeExploreHubProps) {
   return (
     <section
       aria-label="Explore PSM Pages"
-      className="px-4 md:px-8 py-12 sm:py-16"
+      className="scroll-mt-24 px-4 md:px-8 py-12 sm:py-16"
     >
       <div className="max-w-[1260px] mx-auto flex flex-col gap-8">
         <ScrollReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -110,7 +117,12 @@ export function HomeExploreHub({ onNavigateSection }: HomeExploreHubProps) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {EXPLORE_PAGES.map((page, idx) => (
-            <ScrollReveal key={page.id} delayMs={(idx % 4) * 70} variant="up">
+            <ScrollReveal
+              key={page.id}
+              delayMs={(idx % 4) * 70}
+              variant="up"
+              className={page.id === 'heritage-section' ? 'sm:col-span-2 lg:col-span-2' : ''}
+            >
               <button
                 type="button"
                 onClick={() => onNavigateSection(page.id)}

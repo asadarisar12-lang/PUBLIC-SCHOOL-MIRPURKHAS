@@ -5,6 +5,8 @@ import {
   ChevronDown,
   Download,
   HeartHandshake,
+  LayoutDashboard,
+  Lock,
   Menu,
   Phone,
   Search,
@@ -17,6 +19,7 @@ import { PSM_IMAGES } from '../data/psmData';
 export type NavSectionId =
   | 'view-home'
   | 'about-psm-section'
+  | 'heritage-section'
   | 'leadership-governance-section'
   | 'academics-section'
   | 'departments-section'
@@ -27,14 +30,18 @@ export type NavSectionId =
   | 'view-gallery'
   | 'resources-portal-section'
   | 'community-portal-section'
+  | 'admin-panel-section'
   | 'psm-premium-footer';
 
 interface HeaderProps {
   activeSection: NavSectionId;
   scrollProgress: number;
+  isAdminAuthenticated: boolean;
   onBrandClick: () => void;
   onNavigateSection: (sectionId: NavSectionId) => void;
   onOpenAdmissions: () => void;
+  onOpenSearch: () => void;
+  onOpenLogin: () => void;
   onOpenTeamModal: (tab: 'leadership' | 'faculty' | 'contact') => void;
 }
 
@@ -58,9 +65,12 @@ interface PillMetrics {
 export function Header({
   activeSection,
   scrollProgress,
+  isAdminAuthenticated,
   onBrandClick,
   onNavigateSection,
   onOpenAdmissions,
+  onOpenSearch,
+  onOpenLogin,
   onOpenTeamModal,
 }: HeaderProps) {
   const [aboutMenuOpen, setAboutMenuOpen] = useState(false);
@@ -142,31 +152,34 @@ export function Header({
 
   const isAboutGroupActive =
     activeSection === 'about-psm-section' ||
+    activeSection === 'heritage-section' ||
     activeSection === 'leadership-governance-section' ||
     activeSection === 'resources-portal-section' ||
     activeSection === 'community-portal-section';
 
-  const currentNavKey: NavKey = aboutMenuOpen
+  const currentNavKey: NavKey | null = aboutMenuOpen
     ? 'about'
-    : activeSection === 'view-home'
-      ? 'home'
-      : isAboutGroupActive
-        ? 'about'
-        : activeSection === 'academics-section'
-          ? 'academics'
-          : activeSection === 'departments-section'
-            ? 'departments'
-            : activeSection === 'faculty-section'
-              ? 'faculty'
-              : activeSection === 'campus-facilities-section'
-                ? 'facilities'
-                : activeSection === 'student-life-section'
-                  ? 'student-life'
-                  : activeSection === 'xcubator-hero'
-                    ? 'xcubator'
-                    : activeSection === 'view-gallery'
-                      ? 'gallery'
-                      : 'home';
+    : activeSection === 'admin-panel-section'
+      ? null
+      : activeSection === 'view-home'
+        ? 'home'
+        : isAboutGroupActive
+          ? 'about'
+          : activeSection === 'academics-section'
+            ? 'academics'
+            : activeSection === 'departments-section'
+              ? 'departments'
+              : activeSection === 'faculty-section'
+                ? 'faculty'
+                : activeSection === 'campus-facilities-section'
+                  ? 'facilities'
+                  : activeSection === 'student-life-section'
+                    ? 'student-life'
+                    : activeSection === 'xcubator-hero'
+                      ? 'xcubator'
+                      : activeSection === 'view-gallery'
+                        ? 'gallery'
+                        : 'home';
 
   const measurePill = useCallback((key: NavKey | null): PillMetrics => {
     if (!key) return { left: 0, width: 0, visible: false };
@@ -223,6 +236,12 @@ export function Header({
       desc: 'Legacy, Vision & Milestones',
       icon: Building2,
       action: () => handleNav('about-psm-section'),
+    },
+    {
+      label: 'Heritage & Records',
+      desc: 'Chairman, Principals, Achievers & Donors',
+      icon: ShieldCheck,
+      action: () => handleNav('heritage-section'),
     },
     {
       label: 'Leadership',
@@ -313,22 +332,22 @@ export function Header({
 
           {/* Single Compact Unified Navigation Row */}
           <div
-            className={`flex items-center justify-between gap-2 sm:gap-3 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
-              scrolled ? 'px-2.5 sm:px-4 py-1.5' : 'px-2.5 sm:px-5 py-2'
+            className={`flex items-center justify-between gap-1.5 sm:gap-3 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+              scrolled ? 'px-2 sm:px-4 py-1.5' : 'px-2 sm:px-5 py-2'
             }`}
           >
             {/* Full Uncropped Official PSM Brand Lockup */}
             <button
               type="button"
               onClick={onBrandClick}
-              className="ios-tap flex items-center gap-2 sm:gap-3 min-w-0 shrink-0 text-left cursor-pointer group"
+              className="ios-tap flex items-center gap-1.5 sm:gap-3 min-w-0 shrink text-left cursor-pointer group"
               aria-label="PSM Home"
             >
               <div
                 className={`rounded-xl bg-white/95 flex items-center justify-center shrink-0 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-105 ${
                   scrolled
-                    ? 'w-10 h-10 sm:w-11 sm:h-11 p-0.5 drop-shadow-[0_3px_8px_rgba(15,41,74,0.16)]'
-                    : 'w-10 h-10 sm:w-[50px] sm:h-[50px] p-0.5 drop-shadow-[0_4px_10px_rgba(15,41,74,0.16)]'
+                    ? 'w-8 h-8 sm:w-11 sm:h-11 p-0.5 drop-shadow-[0_3px_8px_rgba(15,41,74,0.16)]'
+                    : 'w-8 h-8 sm:w-[50px] sm:h-[50px] p-0.5 drop-shadow-[0_4px_10px_rgba(15,41,74,0.16)]'
                 }`}
               >
                 <img
@@ -338,13 +357,13 @@ export function Header({
                 />
               </div>
               <div className="flex flex-col leading-tight min-w-0">
-                <span className="font-display text-[13px] sm:text-[16px] font-black tracking-tight uppercase text-primary whitespace-nowrap transition-colors group-hover:text-[#1D4ED8]">
+                <span className="font-display text-[11.5px] sm:text-[16px] font-black tracking-tight uppercase text-primary truncate sm:whitespace-nowrap transition-colors group-hover:text-[#1D4ED8]">
                   PSM Mirpurkhas
                 </span>
                 <span className="hidden sm:block font-label text-[9.5px] font-semibold tracking-[0.9px] uppercase text-on-surface-variant whitespace-nowrap">
                   Est. 1980 · Mirpurkhas
                 </span>
-                <span className="sm:hidden font-label text-[9px] font-semibold tracking-[0.8px] uppercase text-on-surface-variant whitespace-nowrap">
+                <span className="sm:hidden font-label text-[8.5px] font-semibold tracking-[0.6px] uppercase text-on-surface-variant whitespace-nowrap">
                   Est. 1980
                 </span>
               </div>
@@ -482,26 +501,62 @@ export function Header({
             </nav>
 
             {/* Compact Right Actions */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => handleNav('faculty-section')}
-                aria-label="Search Faculty and PSM Departments"
-                className="ios-tap hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-full border border-primary/12 bg-white/80 text-on-surface hover:border-primary/40 hover:text-primary hover:shadow-sm cursor-pointer"
+                onClick={() => {
+                  if (mobileOpen) closeMobileSmooth();
+                  if (aboutMenuOpen) closeAboutSmooth();
+                  onOpenSearch();
+                }}
+                aria-label="Search PSM"
+                title="Search (Ctrl+K)"
+                className="ios-tap inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-primary/12 bg-white/80 text-on-surface hover:border-primary/40 hover:text-primary hover:shadow-sm cursor-pointer"
               >
                 <Search className="w-3.5 h-3.5" strokeWidth={2.2} />
               </button>
+
+              {isAdminAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={() => handleNav('admin-panel-section')}
+                  aria-label="Admin Panel"
+                  className={`ios-tap inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-3 py-1 sm:py-1.5 font-label text-[10.5px] sm:text-[12px] font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    activeSection === 'admin-panel-section'
+                      ? 'bg-primary text-white border-primary shadow-sm'
+                      : 'bg-primary/10 text-primary border-primary/25 hover:bg-primary hover:text-white'
+                  }`}
+                >
+                  <LayoutDashboard className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" strokeWidth={2.2} />
+                  <span className="hidden sm:inline">Admin Panel</span>
+                  <span className="sm:hidden">Admin</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (mobileOpen) closeMobileSmooth();
+                    if (aboutMenuOpen) closeAboutSmooth();
+                    onOpenLogin();
+                  }}
+                  aria-label="Admin Login"
+                  className="ios-tap inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-3 py-1 sm:py-1.5 font-label text-[10.5px] sm:text-[12px] font-semibold border border-primary/20 bg-white/85 text-primary hover:bg-primary hover:text-white hover:border-primary transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Lock className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" strokeWidth={2.3} />
+                  <span>Login</span>
+                </button>
+              )}
 
               <button
                 type="button"
                 onClick={onOpenAdmissions}
                 aria-label="Apply Now"
-                className="ios-tap psm-cta-shine group inline-flex items-center gap-1.5 bg-gradient-to-b from-[#119155] to-accent text-on-accent rounded-full pl-3 sm:pl-3.5 pr-1.5 py-1.5 font-label text-[11.5px] sm:text-[12px] font-semibold hover:shadow-[0_10px_22px_-6px_rgba(14,124,71,0.5)] whitespace-nowrap shrink-0 cursor-pointer shadow-[0_6px_14px_-6px_rgba(14,124,71,0.45),inset_0_1px_0_rgba(255,255,255,0.28)]"
+                className="ios-tap psm-cta-shine group inline-flex items-center gap-1.5 bg-gradient-to-b from-[#119155] to-accent text-on-accent rounded-full px-2.5 sm:pl-3.5 sm:pr-1.5 py-1 sm:py-1.5 font-label text-[10.5px] sm:text-[12px] font-semibold hover:shadow-[0_10px_22px_-6px_rgba(14,124,71,0.5)] whitespace-nowrap shrink-0 cursor-pointer shadow-[0_6px_14px_-6px_rgba(14,124,71,0.45),inset_0_1px_0_rgba(255,255,255,0.28)]"
               >
                 <span className="sm:hidden">Apply</span>
                 <span className="hidden sm:inline">Apply Now</span>
                 <span
-                  className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-on-primary transition-transform duration-300 ease-[cubic-bezier(0.22,1.28,0.36,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  className="hidden sm:inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-on-primary transition-transform duration-300 ease-[cubic-bezier(0.22,1.28,0.36,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                   aria-hidden="true"
                 >
                   <ArrowUpRight className="w-3 h-3" strokeWidth={2.4} />
@@ -513,7 +568,7 @@ export function Header({
                 aria-label="Toggle Menu"
                 aria-expanded={mobileOpen}
                 onClick={toggleMobile}
-                className="ios-tap xl:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border border-primary/15 bg-white/85 text-on-surface hover:bg-primary/[0.06] cursor-pointer shadow-xs"
+                className="ios-tap xl:hidden inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-primary/15 bg-white/85 text-on-surface hover:bg-primary/[0.06] cursor-pointer shadow-xs shrink-0"
               >
                 <span
                   className={`inline-flex transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${

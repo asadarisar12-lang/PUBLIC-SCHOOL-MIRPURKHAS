@@ -26,6 +26,8 @@ import {
   PSM_SCHOOL_INFO,
   saveToStorage,
 } from '../data/psmData';
+import { submitPublicInquiry } from '../utils/adminApi';
+import type { VacancyRecord } from '../utils/adminAuthHelpers';
 import { ScrollReveal } from './ScrollReveal';
 import { lockBodyScroll, scrollToSectionId } from '../utils/scrollLock';
 
@@ -82,9 +84,14 @@ const FEE_OVERVIEW_TABS = [
 
 interface CommunityPortalSectionProps {
   onOpenAdmissions: () => void;
+  liveVacancies?: VacancyRecord[] | null;
 }
 
-export function CommunityPortalSection({ onOpenAdmissions }: CommunityPortalSectionProps) {
+export function CommunityPortalSection({
+  onOpenAdmissions,
+  liveVacancies,
+}: CommunityPortalSectionProps) {
+  const activeVacancies = (liveVacancies ?? []).filter((v) => v.active);
   const [feeTab, setFeeTab] = useState<'day' | 'boarders' | 'concessions'>('day');
   const [activeModal, setActiveModal] = useState<InfoModalType>(null);
   const [isClosingModal, setIsClosingModal] = useState(false);
@@ -201,7 +208,7 @@ export function CommunityPortalSection({ onOpenAdmissions }: CommunityPortalSect
     saveToStorage(ALUMNI_STORAGE_KEY, next);
   };
 
-  const handleInquirySubmit = (e: FormEvent, kind: 'career' | 'tender') => {
+  const handleInquirySubmit = async (e: FormEvent, kind: 'career' | 'tender') => {
     e.preventDefault();
     if (!inqName.trim() || !inqContact.trim()) return;
     const entry: InquiryRecord = {
@@ -221,6 +228,19 @@ export function CommunityPortalSection({ onOpenAdmissions }: CommunityPortalSect
     const next = [entry, ...inquiries];
     setInquiries(next);
     saveToStorage(INQUIRIES_STORAGE_KEY, next);
+    const contactVal = inqContact.trim();
+    const isEmail = contactVal.includes('@');
+    try {
+      await submitPublicInquiry({
+        name: entry.name,
+        email: isEmail ? contactVal : '',
+        phone: isEmail ? '' : contactVal,
+        subject: `${kind === 'career' ? 'Career Application' : 'Tender / Vendor'}: ${entry.departmentOrScope}`,
+        message: entry.note || `${entry.departmentOrScope} inquiry submitted via Careers & Tenders portal.`,
+      });
+    } catch {
+      // Kept in localStorage even if offline
+    }
     setInqName('');
     setInqContact('');
     setInqScope('');
@@ -490,8 +510,13 @@ export function CommunityPortalSection({ onOpenAdmissions }: CommunityPortalSect
                     <Briefcase className="w-5 h-5" />
                   </span>
                   <div className="flex items-center gap-2">
+                    {activeVacancies.length > 0 && (
+                      <span className="px-2.5 py-1 rounded-full bg-accent/15 text-accent font-label text-[10px] uppercase tracking-[0.7px] font-bold">
+                        {activeVacancies.length} Open
+                      </span>
+                    )}
                     {careerInquiriesCount > 0 && (
-                      <span className="px-2.5 py-1 rounded-full bg-accent/10 text-accent font-label text-[10px] uppercase tracking-[0.7px] font-bold">
+                      <span className="px-2.5 py-1 rounded-full bg-primary/[0.08] text-primary font-label text-[10px] uppercase tracking-[0.7px] font-bold">
                         {careerInquiriesCount} Saved
                       </span>
                     )}
@@ -507,18 +532,41 @@ export function CommunityPortalSection({ onOpenAdmissions }: CommunityPortalSect
                   Join PSM across teaching and residential leadership roles including Lecturers,
                   Subject Specialists, EST/PST teachers, Hostel Wardens, and administrative staff.
                 </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {['Lecturers', 'Subject Specialists', 'EST / PST', 'Hostel Wardens', 'Lab Staff'].map(
-                    (role) => (
-                      <span
-                        key={role}
-                        className="px-2.5 py-1 rounded-full bg-surface border border-outline font-label text-[11px] font-semibold text-on-surface-variant"
+                {activeVacancies.length > 0 ? (
+                  <div className="flex flex-col gap-2">
+                    {activeVacancies.slice(0, 3).map((vac) => (
+                      <div
+                        key={vac.id}
+                        className="rounded-xl bg-surface border border-outline px-3.5 py-2.5 flex items-center justify-between gap-2"
                       >
-                        {role}
-                      </span>
-                    )
-                  )}
-                </div>
+                        <div className="min-w-0">
+                          <span className="font-display text-xs font-extrabold text-primary block truncate">
+                            {vac.title}
+                          </span>
+                          <span className="font-body text-[11px] text-on-surface-variant block truncate">
+                            {vac.department} · {vac.wing} Wing · {vac.employmentType}
+                          </span>
+                        </div>
+                        <span className="font-label text-[10px] font-bold text-accent whitespace-nowrap shrink-0">
+                          {vac.deadline}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {['Lecturers', 'Subject Specialists', 'EST / PST', 'Hostel Wardens', 'Lab Staff'].map(
+                      (role) => (
+                        <span
+                          key={role}
+                          className="px-2.5 py-1 rounded-full bg-surface border border-outline font-label text-[11px] font-semibold text-on-surface-variant"
+                        >
+                          {role}
+                        </span>
+                      )
+                    )}
+                  </div>
+                )}
                 <ul className="flex flex-col gap-1.5 font-body text-xs sm:text-[13px] text-on-surface-variant">
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-accent shrink-0" />
@@ -526,7 +574,7 @@ export function CommunityPortalSection({ onOpenAdmissions }: CommunityPortalSect
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-accent shrink-0" />
-                    <span>Register interest or check hiring process right here</span>
+                    <span>Submit your inquiry directly to the Principal&apos;s Admin Desk</span>
                   </li>
                 </ul>
                 <div className="mt-auto pt-4 border-t border-outline flex flex-wrap items-center gap-3">
