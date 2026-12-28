@@ -1,8 +1,8 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity,
+  AlertCircle,
   ArrowLeft,
-  Award,
+  ArrowUpRight,
   Bell,
   Briefcase,
   Building2,
@@ -10,25 +10,31 @@ import {
   CheckCircle2,
   ClipboardList,
   Download,
+  FileText,
+  Images,
   Inbox,
   KeyRound,
+  Landmark,
   LayoutDashboard,
   Lock,
   LogOut,
+  Menu,
   Pin,
   Plus,
   RefreshCw,
   RotateCcw,
+  Search,
   ShieldCheck,
   Sliders,
   Trash2,
-  Trophy,
   UserCog,
   Users,
+  X,
 } from 'lucide-react';
 import {
   AdmissionsConfig,
   DEFAULT_ADMISSIONS_CONFIG,
+  DEFAULT_DOWNLOAD_DOCS,
   DEFAULT_SL_CMS,
   Department,
   FacultyMember,
@@ -44,55 +50,62 @@ import {
   AdminSessionUser,
   DepartmentOverride,
   InquiryRecord,
-  addAdminAchiever,
   changeAdminPassword,
   clearReviewedInquiries,
   createAdminUser,
-  deleteAdminAchiever,
+  deleteAdminDocument,
+  deleteAdminMedia,
   deleteAdminUser,
   deleteInquiry,
+  deleteNewsletterSubscriber,
   fetchAdminDashboard,
   resetAdminAdmissions,
+  resetAdminDownloads,
   resetAdminFaculty,
+  resetAdminHeritage,
   resetAdminNotices,
+  resetAdminSectionsOverride,
   resetAdminSiteControls,
   resetAdminVacancies,
   saveAdminAdmissions,
   saveAdminDepartmentOverrides,
+  saveAdminDownloads,
   saveAdminEvents,
   saveAdminFaculty,
+  saveAdminHeritage,
   saveAdminNotices,
+  saveAdminSectionsOverride,
   saveAdminSiteControls,
   saveAdminVacancies,
   updateAdminUser,
   updateInquiryStatus,
+  uploadAdminDocument,
+  uploadAdminMedia,
 } from '../utils/adminApi';
 import {
   ADMIN_ROLE_PRESETS,
   type AdminPermission,
   type AdminRole,
-  type SanitizedAchieverInput,
+  type HeritageOverrideConfig,
+  type ManagedDownloadDoc,
+  type NewsletterSubscriber,
+  type SectionsOverrideConfig,
   type SiteControlsConfig,
+  type UploadedDocumentRecord,
+  type UploadedMediaRecord,
   type VacancyRecord,
 } from '../utils/adminAuthHelpers';
 import { AdminAccessManager } from './AdminAccessManager';
 import { AdminFacultyManager } from './AdminFacultyManager';
+import { AdminHeritageEditor } from './AdminHeritageEditor';
+import { AdminOverview } from './AdminOverview';
+import { AdminResourcesNewsletterPanel } from './AdminResourcesNewsletterPanel';
+import { AdminSectionsEditor } from './AdminSectionsEditor';
+import { AdminSidebar, type AdminNavItem, type AdminTabKey } from './AdminSidebar';
 import { AdminSiteControlsPanel } from './AdminSiteControlsPanel';
 import { AdminVacanciesManager } from './AdminVacanciesManager';
 
-type AdminTab =
-  | 'overview'
-  | 'notices'
-  | 'admissions'
-  | 'events'
-  | 'achievers'
-  | 'departments'
-  | 'faculty'
-  | 'vacancies'
-  | 'inquiries'
-  | 'settings'
-  | 'access'
-  | 'security';
+type AdminTab = AdminTabKey;
 
 interface AdminPanelSectionProps {
   token: string | null;
@@ -104,24 +117,117 @@ interface AdminPanelSectionProps {
   onCmsSynced: () => void;
 }
 
-const ADMIN_TABS: {
-  key: AdminTab;
-  label: string;
-  icon: typeof LayoutDashboard;
-  permission?: AdminPermission;
-}[] = [
-  { key: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { key: 'notices', label: 'Notices', icon: Bell, permission: 'notices' },
-  { key: 'admissions', label: 'Admissions', icon: ClipboardList, permission: 'admissions' },
-  { key: 'events', label: 'Events Calendar', icon: CalendarDays, permission: 'events' },
-  { key: 'achievers', label: 'High Achievers', icon: Trophy, permission: 'achievers' },
-  { key: 'departments', label: 'Departments', icon: Building2, permission: 'departments' },
-  { key: 'faculty', label: 'Faculty', icon: Users, permission: 'faculty' },
-  { key: 'vacancies', label: 'Vacancies', icon: Briefcase, permission: 'vacancies' },
-  { key: 'inquiries', label: 'Inquiries', icon: Inbox, permission: 'inquiries' },
-  { key: 'settings', label: 'Site Controls', icon: Sliders, permission: 'settings' },
-  { key: 'access', label: 'Access Control', icon: UserCog, permission: 'access' },
-  { key: 'security', label: 'Security', icon: KeyRound },
+const ADMIN_TABS: AdminNavItem[] = [
+  {
+    key: 'overview',
+    label: 'Overview',
+    description: 'Executive summary of school updates, modules, and recent submissions',
+    group: 'workspace',
+    icon: LayoutDashboard,
+  },
+  {
+    key: 'sections',
+    label: 'Sections & Media',
+    description: 'Edit Principal bio, Hero, About, Stats, Facilities, Gallery & uploads',
+    group: 'content',
+    icon: Images,
+    permission: 'sections',
+  },
+  {
+    key: 'heritage',
+    label: 'Heritage & Records',
+    description: "Edit Chairman's Message, Former Principals, Donors, and SMT chart",
+    group: 'content',
+    icon: Landmark,
+    permission: 'sections',
+  },
+  {
+    key: 'notices',
+    label: 'Notices',
+    description: 'Publish, pin, search, and update school circulars & alerts',
+    group: 'content',
+    icon: Bell,
+    permission: 'notices',
+  },
+  {
+    key: 'resources',
+    label: 'Downloads & Subscribers',
+    description: 'Manage PDF guides and footer newsletter subscriber lists',
+    group: 'content',
+    icon: FileText,
+    permission: 'resources',
+  },
+  {
+    key: 'admissions',
+    label: 'Admissions',
+    description: 'Control the Apply Now announcement schedule and streams',
+    group: 'content',
+    icon: ClipboardList,
+    permission: 'admissions',
+  },
+  {
+    key: 'events',
+    label: 'Events Calendar',
+    description: 'Add, edit, and publish Student Life calendar events',
+    group: 'content',
+    icon: CalendarDays,
+    permission: 'events',
+  },
+  {
+    key: 'faculty',
+    label: 'Faculty',
+    description: 'Add teachers, edit profiles, and assign HOD designations',
+    group: 'directory',
+    icon: Users,
+    permission: 'faculty',
+  },
+  {
+    key: 'departments',
+    label: 'Departments',
+    description: 'Update department scopes, overviews, and visibility',
+    group: 'directory',
+    icon: Building2,
+    permission: 'departments',
+  },
+  {
+    key: 'vacancies',
+    label: 'Vacancies',
+    description: 'Publish faculty & staff career openings on the site',
+    group: 'directory',
+    icon: Briefcase,
+    permission: 'vacancies',
+  },
+  {
+    key: 'inquiries',
+    label: 'Inquiries',
+    description: 'Review contact office, career, and vendor messages',
+    group: 'system',
+    icon: Inbox,
+    permission: 'inquiries',
+  },
+  {
+    key: 'settings',
+    label: 'Site Controls',
+    description: 'Toggle top campus banner and Principal spotlight settings',
+    group: 'system',
+    icon: Sliders,
+    permission: 'settings',
+  },
+  {
+    key: 'access',
+    label: 'Access Control',
+    description: 'Create staff accounts and assign granular module permissions',
+    group: 'system',
+    icon: UserCog,
+    permission: 'access',
+  },
+  {
+    key: 'security',
+    label: 'Security',
+    description: 'Inspect your active session and update your admin password',
+    group: 'system',
+    icon: KeyRound,
+  },
 ];
 
 export function AdminPanelSection({
@@ -160,14 +266,12 @@ export function AdminPanelSection({
   const [evDesc, setEvDesc] = useState('');
   const [evPublished, setEvPublished] = useState(true);
 
-  // Achiever form state
-  const [achBoard, setAchBoard] = useState<'AKU-EB' | 'BISE'>('BISE');
-  const [achYear, setAchYear] = useState('2026');
-  const [achName, setAchName] = useState('');
-  const [achFather, setAchFather] = useState('');
-  const [achLevel, setAchLevel] = useState('SSC');
-  const [achGrade, setAchGrade] = useState('A-1');
-  const [achPos, setAchPos] = useState('');
+  // Sections, Media, Heritage, Downloads & Subscribers state
+  const [sectionsOverride, setSectionsOverride] = useState<SectionsOverrideConfig | null>(null);
+  const [heritageOverride, setHeritageOverride] = useState<HeritageOverrideConfig | null>(null);
+  const [uploadedMedia, setUploadedMedia] = useState<UploadedMediaRecord[]>([]);
+  const [uploadedDocuments, setUploadedDocuments] = useState<UploadedDocumentRecord[]>([]);
+  const [downloadsList, setDownloadsList] = useState<ManagedDownloadDoc[]>(DEFAULT_DOWNLOAD_DOCS);
 
   // Department overrides
   const [deptOverrides, setDeptOverrides] = useState<Record<string, DepartmentOverride>>({});
@@ -182,6 +286,14 @@ export function AdminPanelSection({
   const [curPw, setCurPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [confirmNewPw, setConfirmNewPw] = useState('');
+
+  // Workspace navigation & list search/filter state
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [moduleQuery, setModuleQuery] = useState('');
+  const [noticeSearch, setNoticeSearch] = useState('');
+  const [noticeFilterTag, setNoticeFilterTag] = useState<'All' | SchoolNotice['tag']>('All');
+  const [eventSearch, setEventSearch] = useState('');
+  const [deptSearch, setDeptSearch] = useState('');
 
   const hasPermission = useCallback(
     (perm?: AdminPermission) => {
@@ -228,6 +340,15 @@ export function AdminPanelSection({
       );
       setVacancies(data.vacanciesOverride ?? []);
       setSiteControls(data.siteControls ?? null);
+      setSectionsOverride(data.sectionsOverride ?? null);
+      setHeritageOverride(data.heritageOverride ?? null);
+      setUploadedMedia(data.uploadedMedia ?? []);
+      setUploadedDocuments(data.uploadedDocuments ?? []);
+      setDownloadsList(
+        data.downloadsOverride && data.downloadsOverride.length > 0
+          ? data.downloadsOverride
+          : DEFAULT_DOWNLOAD_DOCS
+      );
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Session error.';
       showToast('err', msg);
@@ -261,8 +382,8 @@ export function AdminPanelSection({
         : inquiries.filter((i) => i.status === inquiryFilter),
     [inquiries, inquiryFilter]
   );
-  const customAchievers: SanitizedAchieverInput[] = useMemo(
-    () => dashboard?.customAchievers ?? [],
+  const newsletterSubscribers: NewsletterSubscriber[] = useMemo(
+    () => dashboard?.newsletterSubscribers ?? [],
     [dashboard]
   );
   const managedUsers: AdminManagedUser[] = useMemo(
@@ -471,38 +592,146 @@ export function AdminPanelSection({
     }
   };
 
-  // Achiever Handlers
-  const handleAddAchiever = async (e: FormEvent) => {
-    e.preventDefault();
+  // Sections, Media, Downloads & Newsletter Handlers
+  const handleUploadMediaFile = async (file: File, label: string): Promise<string | null> => {
+    const dataBase64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => reject(new Error('Could not read selected file.'));
+      reader.readAsDataURL(file);
+    });
+    const res = await uploadAdminMedia(token, {
+      fileName: file.name,
+      mimeType: file.type,
+      dataBase64,
+      label,
+    });
+    setUploadedMedia(res.uploadedMedia);
+    showToast('ok', `Photo uploaded to campus media gallery.`);
+    return res.item.url;
+  };
+
+  const handleDeleteUploadedMedia = async (filename: string) => {
     try {
-      const res = await addAdminAchiever(token, {
-        board: achBoard,
-        year: achYear.trim(),
-        name: achName.trim(),
-        fatherName: achFather.trim(),
-        level: achLevel.trim(),
-        grade: achGrade.trim(),
-        position: achPos.trim() || undefined,
-      });
-      setDashboard((prev) => (prev ? { ...prev, customAchievers: res.customAchievers } : prev));
-      setAchName('');
-      setAchFather('');
-      setAchPos('');
-      onCmsSynced();
-      showToast('ok', 'High achiever published to Heritage & Honors.');
+      const res = await deleteAdminMedia(token, filename);
+      setUploadedMedia(res.uploadedMedia);
+      showToast('ok', 'Uploaded image deleted.');
     } catch (err) {
-      showToast('err', err instanceof Error ? err.message : 'Failed to add record.');
+      showToast('err', err instanceof Error ? err.message : 'Failed to delete media file.');
     }
   };
 
-  const handleDeleteAchiever = async (idx: number) => {
+  const handleSaveSections = async (next: SectionsOverrideConfig) => {
     try {
-      const res = await deleteAdminAchiever(token, idx);
-      setDashboard((prev) => (prev ? { ...prev, customAchievers: res.customAchievers } : prev));
+      const res = await saveAdminSectionsOverride(token, next);
+      setSectionsOverride(res.sectionsOverride);
       onCmsSynced();
-      showToast('ok', 'Achiever entry removed.');
+      loadDashboard();
+      showToast('ok', 'Website section photos, bio & titles published live.');
     } catch (err) {
-      showToast('err', err instanceof Error ? err.message : 'Failed to delete entry.');
+      showToast('err', err instanceof Error ? err.message : 'Failed to update section.');
+    }
+  };
+
+  const handleResetAllSections = async () => {
+    try {
+      await resetAdminSectionsOverride(token);
+      setSectionsOverride(null);
+      onCmsSynced();
+      loadDashboard();
+      showToast('ok', 'All section pictures & bios restored to defaults.');
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Failed to reset sections.');
+    }
+  };
+
+  const handleSaveDownloads = async (next: ManagedDownloadDoc[]) => {
+    try {
+      const res = await saveAdminDownloads(token, next);
+      setDownloadsList(res.downloads);
+      onCmsSynced();
+      loadDashboard();
+      showToast('ok', 'Downloads center updated live.');
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Failed to save downloads.');
+    }
+  };
+
+  const handleResetDownloads = async () => {
+    try {
+      await resetAdminDownloads(token);
+      setDownloadsList(DEFAULT_DOWNLOAD_DOCS);
+      onCmsSynced();
+      showToast('ok', 'Default download documents restored.');
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Failed to restore defaults.');
+    }
+  };
+
+  const handleUploadDocumentFile = async (
+    file: File,
+    label: string
+  ): Promise<UploadedDocumentRecord | null> => {
+    const dataBase64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => reject(new Error('Could not read selected PDF file.'));
+      reader.readAsDataURL(file);
+    });
+    const res = await uploadAdminDocument(token, {
+      fileName: file.name,
+      mimeType: file.type || 'application/pdf',
+      dataBase64,
+      label,
+    });
+    setUploadedDocuments(res.uploadedDocuments);
+    showToast('ok', `Uploaded PDF "${res.item.label}" successfully.`);
+    return res.item;
+  };
+
+  const handleDeleteUploadedDocument = async (filename: string) => {
+    try {
+      const res = await deleteAdminDocument(token, filename);
+      setUploadedDocuments(res.uploadedDocuments);
+      showToast('ok', 'Uploaded PDF deleted from server.');
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Failed to delete PDF file.');
+    }
+  };
+
+  const handleSaveHeritage = async (next: HeritageOverrideConfig) => {
+    try {
+      const res = await saveAdminHeritage(token, next);
+      setHeritageOverride(res.heritageOverride);
+      onCmsSynced();
+      loadDashboard();
+      showToast('ok', 'Heritage & Records published live.');
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Failed to save heritage records.');
+    }
+  };
+
+  const handleResetHeritage = async () => {
+    try {
+      await resetAdminHeritage(token);
+      setHeritageOverride(null);
+      onCmsSynced();
+      loadDashboard();
+      showToast('ok', 'Heritage & Records restored to defaults.');
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Failed to reset heritage records.');
+    }
+  };
+
+  const handleDeleteSubscriber = async (id: string) => {
+    try {
+      const res = await deleteNewsletterSubscriber(token, id);
+      setDashboard((prev) =>
+        prev ? { ...prev, newsletterSubscribers: res.newsletterSubscribers } : prev
+      );
+      showToast('ok', 'Subscriber removed.');
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Failed to remove subscriber.');
     }
   };
 
@@ -711,285 +940,216 @@ export function AdminPanelSection({
   const roleBadgeLabel =
     ADMIN_ROLE_PRESETS[admin.role]?.label || (admin.isPrimary ? 'Super Admin' : 'Admin');
 
+  const activeNavItem = visibleTabs.find((t) => t.key === activeTab) ?? visibleTabs[0];
+
+  const matchingQuickJump = moduleQuery.trim()
+    ? visibleTabs.filter(
+        (t) =>
+          t.label.toLowerCase().includes(moduleQuery.trim().toLowerCase()) ||
+          t.description.toLowerCase().includes(moduleQuery.trim().toLowerCase())
+      )
+    : [];
+
+  const sidebarCounts: Partial<Record<AdminTabKey, { value: number; highlight?: boolean }>> = {
+    notices: { value: notices.length },
+    resources: { value: downloadsList.length },
+    faculty: { value: facultyList.length },
+    vacancies: { value: vacancies.filter((v) => v.active).length },
+    inquiries: {
+      value: newInquiriesCount > 0 ? newInquiriesCount : inquiries.length,
+      highlight: newInquiriesCount > 0,
+    },
+  };
+
+  const indexedNotices = notices
+    .map((notice, idx) => ({ notice, idx }))
+    .filter(({ notice }) => {
+      if (noticeFilterTag !== 'All' && notice.tag !== noticeFilterTag) return false;
+      const q = noticeSearch.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        notice.title.toLowerCase().includes(q) ||
+        notice.summary.toLowerCase().includes(q) ||
+        notice.date.toLowerCase().includes(q)
+      );
+    });
+
+  const indexedEvents = events
+    .map((ev, idx) => ({ ev, idx }))
+    .filter(({ ev }) => {
+      const q = eventSearch.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        ev.title.toLowerCase().includes(q) ||
+        ev.meta.toLowerCase().includes(q) ||
+        ev.date.toLowerCase().includes(q) ||
+        ev.desc.toLowerCase().includes(q)
+      );
+    });
+
+  const filteredDepartments = baseDepartments.filter((dept) => {
+    const q = deptSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      dept.name.toLowerCase().includes(q) ||
+      dept.scope.toLowerCase().includes(q) ||
+      dept.desc.toLowerCase().includes(q)
+    );
+  });
+
   return (
-    <div id="admin-panel-section" className="w-full bg-surface min-h-[calc(100vh-80px)] pb-14">
-      {/* Admin Header Banner */}
-      <section className="bg-primary text-white border-b border-primary/20">
-        <div className="max-w-[1260px] mx-auto px-4 md:px-8 py-8 sm:py-9 flex flex-col gap-5">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="min-w-0">
-              <div className="inline-flex items-center gap-2 text-[#86EFAC] min-w-0 max-w-full">
-                <ShieldCheck className="w-4 h-4 shrink-0" />
-                <span className="font-label text-[10.5px] uppercase tracking-widest font-bold truncate">
-                  {roleBadgeLabel} · {admin.email}
-                </span>
-              </div>
-              <h1 className="font-display text-3xl sm:text-[40px] font-black uppercase leading-none mt-1.5">
-                PSM Admin Panel
-              </h1>
-            </div>
+    <div
+      id="admin-panel-section"
+      className="w-full min-h-screen bg-surface flex items-stretch overflow-x-clip"
+    >
+      <AdminSidebar
+        items={visibleTabs}
+        activeTab={activeTab}
+        counts={sidebarCounts}
+        roleLabel={roleBadgeLabel}
+        adminEmail={admin.email}
+        adminName={admin.name || 'Admin'}
+        mobileOpen={mobileNavOpen}
+        onSelectTab={(tab) => {
+          setActiveTab(tab);
+          setModuleQuery('');
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }}
+        onCloseMobile={() => setMobileNavOpen(false)}
+        onBackToSite={onBackToSite}
+        onSignOut={onSignOut}
+      />
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={onBackToSite}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 font-label text-xs font-semibold cursor-pointer transition-colors"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Public Site</span>
-              </button>
-              <button
-                type="button"
-                onClick={loadDashboard}
-                disabled={loading}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 font-label text-xs font-semibold cursor-pointer transition-colors"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-                <span>Refresh</span>
-              </button>
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#B3261E] hover:bg-[#931c15] text-white font-label text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Sign Out</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Admin Navigation Tabs */}
-          <div
-            role="tablist"
-            aria-label="Admin Panel Modules"
-            className="flex flex-nowrap lg:flex-wrap overflow-x-auto items-center gap-1.5 p-1.5 rounded-2xl bg-white/10 border border-white/15 w-full"
-          >
-            {visibleTabs.map((t) => {
-              const Icon = t.icon;
-              const isActive = activeTab === t.key;
-              return (
-                <button
-                  key={t.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setActiveTab(t.key)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-label text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-                    isActive
-                      ? 'bg-white text-primary shadow-sm'
-                      : 'text-white/85 hover:text-white hover:bg-white/10'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t.label}</span>
-                  {t.key === 'inquiries' && newInquiriesCount > 0 && (
-                    <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-accent text-white text-[10px] font-bold">
-                      {newInquiriesCount}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Main Workspace */}
-      <section className="max-w-[1260px] mx-auto px-4 md:px-8 pt-8 flex flex-col gap-6">
-        {feedback && (
-          <div
-            role="status"
-            className={`rounded-2xl px-4 py-3 border font-body text-sm flex items-center justify-between gap-3 ${
-              feedback.type === 'ok'
-                ? 'bg-accent/10 border-accent/30 text-accent font-medium'
-                : 'bg-[#B3261E]/10 border-[#B3261E]/30 text-[#B3261E] font-medium'
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{feedback.text}</span>
-            </div>
+      {/* Right Main Column */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Slim Sticky 64px Workspace Topbar */}
+        <header className="sticky top-0 z-40 h-16 bg-surface-container border-b border-outline px-4 md:px-7 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              onClick={() => setFeedback(null)}
-              className="text-xs font-label uppercase font-bold cursor-pointer"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open admin navigation menu"
+              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-outline bg-surface text-on-surface hover:border-primary cursor-pointer shrink-0"
             >
-              Dismiss
+              <Menu className="w-4 h-4" />
             </button>
+
+            <div className="min-w-0 flex flex-col">
+              <div className="flex items-center gap-1.5 text-xs font-label text-on-surface-variant whitespace-nowrap">
+                <span className="hidden sm:inline">PSM Admin</span>
+                <span className="hidden sm:inline" aria-hidden="true">
+                  /
+                </span>
+                <h1 className="font-display text-sm sm:text-base font-extrabold text-on-surface truncate">
+                  {activeNavItem?.label ?? 'Overview'}
+                </h1>
+              </div>
+              <p className="hidden md:block font-body text-[11.5px] text-on-surface-variant truncate max-w-md">
+                {activeNavItem?.description}
+              </p>
+            </div>
           </div>
-        )}
 
-        {/* TAB 1: OVERVIEW */}
-        {activeTab === 'overview' && (
-          <div className="flex flex-col gap-8">
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-              <div className="bg-surface-container border border-outline rounded-[20px] p-5">
-                <span className="font-label text-[10.5px] uppercase tracking-wider text-on-surface-variant font-semibold block">
-                  School Notices
-                </span>
-                <span className="font-display text-3xl font-black text-primary mt-1 block tabular-nums">
-                  {notices.length}
-                </span>
-                <span className="font-body text-xs text-accent mt-1 block">
-                  {notices.filter((n) => n.pinned).length} pinned to top
-                </span>
-              </div>
-
-              <div className="bg-surface-container border border-outline rounded-[20px] p-5">
-                <span className="font-label text-[10.5px] uppercase tracking-wider text-on-surface-variant font-semibold block">
-                  Faculty Staff
-                </span>
-                <span className="font-display text-3xl font-black text-primary mt-1 block tabular-nums">
-                  {facultyList.length}
-                </span>
-                <span className="font-body text-xs text-on-surface-variant mt-1 block">
-                  {facultyList.filter((f) => f.isHod).length} HODs listed
-                </span>
-              </div>
-
-              <div className="bg-surface-container border border-outline rounded-[20px] p-5">
-                <span className="font-label text-[10.5px] uppercase tracking-wider text-on-surface-variant font-semibold block">
-                  Job Vacancies
-                </span>
-                <span className="font-display text-3xl font-black text-primary mt-1 block tabular-nums">
-                  {vacancies.filter((v) => v.active).length}
-                </span>
-                <span className="font-body text-xs text-on-surface-variant mt-1 block">
-                  {vacancies.length} total posted
-                </span>
-              </div>
-
-              <div className="bg-surface-container border border-outline rounded-[20px] p-5">
-                <span className="font-label text-[10.5px] uppercase tracking-wider text-on-surface-variant font-semibold block">
-                  Admissions Popup
-                </span>
-                <span className="font-display text-2xl sm:text-3xl font-black text-primary mt-1 block">
-                  {admDraft.enabled ? 'Active' : 'Paused'}
-                </span>
-                <span className="font-body text-xs text-on-surface-variant mt-1 block truncate">
-                  {admDraft.session}
-                </span>
-              </div>
-
-              <div className="bg-surface-container border border-outline rounded-[20px] p-5 col-span-2 md:col-span-1">
-                <span className="font-label text-[10.5px] uppercase tracking-wider text-on-surface-variant font-semibold block">
-                  Campus Inquiries
-                </span>
-                <span className="font-display text-3xl font-black text-accent mt-1 block tabular-nums">
-                  {inquiries.length}
-                </span>
-                <span className="font-body text-xs text-on-surface-variant mt-1 block">
-                  {newInquiriesCount} pending review
-                </span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {hasPermission('faculty') && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('faculty')}
-                  className="text-left bg-surface-container hover:border-primary border border-outline rounded-[22px] p-5 flex flex-col gap-2 transition-colors cursor-pointer"
-                >
-                  <Users className="w-5 h-5 text-accent" />
-                  <h2 className="font-display text-base font-extrabold uppercase text-on-surface">
-                    Manage Faculty Staff
-                  </h2>
-                  <p className="font-body text-xs text-on-surface-variant leading-relaxed">
-                    Add teachers, assign HOD badges, and sync live to the Faculty directory &amp; search.
-                  </p>
-                </button>
-              )}
-
-              {hasPermission('access') && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('access')}
-                  className="text-left bg-surface-container hover:border-primary border border-outline rounded-[22px] p-5 flex flex-col gap-2 transition-colors cursor-pointer"
-                >
-                  <UserCog className="w-5 h-5 text-[#1D4ED8]" />
-                  <h2 className="font-display text-base font-extrabold uppercase text-on-surface">
-                    Admin Access Control
-                  </h2>
-                  <p className="font-body text-xs text-on-surface-variant leading-relaxed">
-                    Grant or restrict Admin Panel login access for coordinators and admissions staff.
-                  </p>
-                </button>
-              )}
-
-              {hasPermission('notices') && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('notices')}
-                  className="text-left bg-surface-container hover:border-primary border border-outline rounded-[22px] p-5 flex flex-col gap-2 transition-colors cursor-pointer"
-                >
-                  <Bell className="w-5 h-5 text-primary" />
-                  <h2 className="font-display text-base font-extrabold uppercase text-on-surface">
-                    Publish Notice
-                  </h2>
-                  <p className="font-body text-xs text-on-surface-variant leading-relaxed">
-                    Post circulars, exam schedules, and scholarship updates directly to Resources.
-                  </p>
-                </button>
-              )}
-
-              {hasPermission('settings') && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('settings')}
-                  className="text-left bg-surface-container hover:border-primary border border-outline rounded-[22px] p-5 flex flex-col gap-2 transition-colors cursor-pointer"
-                >
-                  <Sliders className="w-5 h-5 text-accent" />
-                  <h2 className="font-display text-base font-extrabold uppercase text-on-surface">
-                    Banner &amp; Principal
-                  </h2>
-                  <p className="font-body text-xs text-on-surface-variant leading-relaxed">
-                    Toggle urgent campus-wide header alerts or update Principal&apos;s Office details.
-                  </p>
-                </button>
-              )}
-            </div>
-
-            {/* Recent Admin Activity Log */}
-            <div className="bg-surface-container border border-outline rounded-[24px] p-6 flex flex-col gap-3">
-              <div className="flex items-center justify-between border-b border-outline pb-3">
-                <h2 className="font-display text-lg font-black uppercase text-on-surface flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-accent" />
-                  <span>Recent Admin Activity</span>
-                </h2>
-                <span className="font-label text-[11px] font-semibold text-on-surface-variant">
-                  {activityLog.length} logged actions
-                </span>
-              </div>
-
-              {activityLog.length === 0 ? (
-                <p className="font-body text-xs text-on-surface-variant py-3">
-                  Recent updates made across Notices, Faculty, Admissions, and Access Control will
-                  appear here.
-                </p>
-              ) : (
-                <div className="flex flex-col divide-y divide-outline/70 max-h-64 overflow-y-auto">
-                  {activityLog.slice(0, 12).map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs"
-                    >
-                      <div className="flex flex-wrap items-center gap-2 min-w-0">
-                        <span className="font-label font-bold text-primary">{entry.action}</span>
-                        <span className="font-body text-on-surface-variant truncate">
-                          · {entry.detail}
-                        </span>
-                      </div>
-                      <span className="font-label text-[11px] text-on-surface-variant shrink-0">
-                        {entry.actorEmail} · {new Date(entry.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </span>
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Quick Module Jump Search */}
+            <div className="relative hidden md:block w-56 lg:w-64">
+              <Search className="w-3.5 h-3.5 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={moduleQuery}
+                onChange={(e) => setModuleQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && matchingQuickJump.length > 0) {
+                    setActiveTab(matchingQuickJump[0].key);
+                    setModuleQuery('');
+                  } else if (e.key === 'Escape') {
+                    setModuleQuery('');
+                  }
+                }}
+                placeholder="Jump to module…"
+                aria-label="Jump to admin module"
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-outline bg-surface font-body text-xs text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:border-primary"
+              />
+              {moduleQuery.trim() && (
+                <div className="absolute right-0 left-0 top-[calc(100%+6px)] bg-surface-container border border-outline rounded-xl shadow-lg overflow-hidden z-50">
+                  {matchingQuickJump.length === 0 ? (
+                    <div className="px-3 py-2.5 font-body text-xs text-on-surface-variant">
+                      No matching module
                     </div>
-                  ))}
+                  ) : (
+                    matchingQuickJump.slice(0, 6).map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          onClick={() => {
+                            setActiveTab(item.key);
+                            setModuleQuery('');
+                          }}
+                          className="w-full px-3 py-2 flex items-center gap-2 text-left hover:bg-surface font-label text-xs font-semibold text-on-surface cursor-pointer"
+                        >
+                          <Icon className="w-3.5 h-3.5 text-primary shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </button>
+                      );
+                    })
+                  )}
                 </div>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={loadDashboard}
+              disabled={loading}
+              aria-label="Refresh dashboard data"
+              title="Refresh data"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-outline bg-surface hover:border-primary text-on-surface-variant hover:text-primary cursor-pointer transition-colors shrink-0 disabled:opacity-60"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={onBackToSite}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline bg-surface hover:border-primary text-on-surface font-label text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap shrink-0"
+            >
+              <span className="hidden sm:inline">Public Site</span>
+              <span className="sm:hidden">Site</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-on-surface-variant shrink-0" />
+            </button>
           </div>
-        )}
+        </header>
+
+        {/* Main Workspace Canvas */}
+        <section className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-7 py-6 sm:py-7 flex flex-col gap-6">
+          {/* TAB 1: OVERVIEW */}
+          {activeTab === 'overview' && (
+            <AdminOverview
+              adminName={admin.name || 'Admin'}
+              roleLabel={roleBadgeLabel}
+              notices={notices}
+              faculty={facultyList}
+              vacancies={vacancies}
+              downloadsCount={downloadsList.length}
+              events={events}
+              departmentsCount={baseDepartments.length}
+              admDraft={admDraft}
+              siteControls={siteControls}
+              sectionsOverride={sectionsOverride}
+              uploadedMedia={uploadedMedia}
+              inquiries={inquiries}
+              subscribers={newsletterSubscribers}
+              managedUsersCount={managedUsers.length}
+              activityLog={activityLog}
+              hasPermission={hasPermission}
+              onNavigate={(tab) => {
+                setActiveTab(tab);
+                window.scrollTo({ top: 0, behavior: 'auto' });
+              }}
+            />
+          )}
 
         {/* TAB 2: NOTICES MANAGER */}
         {activeTab === 'notices' && (
@@ -1112,79 +1272,113 @@ export function AdminPanelSection({
             </form>
 
             <div className="lg:col-span-7 flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <h3 className="font-display text-lg font-extrabold uppercase text-on-surface">
-                  Published Notices ({notices.length})
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-display text-lg font-extrabold uppercase text-on-surface tabular-nums">
+                  Published Notices ({indexedNotices.length}/{notices.length})
                 </h3>
                 <button
                   type="button"
                   onClick={handleResetNotices}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-outline bg-surface-container text-xs font-label font-semibold text-on-surface-variant hover:text-primary cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline bg-surface-container text-xs font-label font-semibold text-on-surface-variant hover:text-primary cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Restore Defaults</span>
                 </button>
               </div>
 
-              {notices.map((n, idx) => (
-                <div
-                  key={`${n.id}-${idx}`}
-                  className="bg-surface-container border border-outline rounded-[20px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div className="min-w-0 flex flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-label font-bold uppercase">
-                      <span className="text-accent">{n.tag}</span>
-                      <span className="text-on-surface-variant">· {n.date}</span>
-                      {n.status && <span className="text-primary">· {n.status}</span>}
-                      {n.pinned && <span className="text-[#1D4ED8]">· Pinned</span>}
-                    </div>
-                    <h4 className="font-display text-base font-extrabold text-on-surface">
-                      {n.title}
-                    </h4>
-                    <p className="font-body text-xs text-on-surface-variant line-clamp-2">
-                      {n.summary}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleNoticePin(idx)}
-                      aria-label={`Toggle pin for ${n.title}`}
-                      className={`p-2 rounded-full border cursor-pointer ${
-                        n.pinned
-                          ? 'bg-primary text-white border-primary'
-                          : 'bg-surface border-outline text-on-surface-variant hover:text-primary'
-                      }`}
-                    >
-                      <Pin className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditNoticeIdx(idx);
-                        setNoticeTitle(n.title);
-                        setNoticeTag(n.tag);
-                        setNoticeStatus(n.status ?? 'Active');
-                        setNoticeDate(n.date);
-                        setNoticeSummary(n.summary);
-                        setNoticePinned(Boolean(n.pinned));
-                      }}
-                      className="px-3 py-1.5 rounded-full border border-outline bg-surface text-xs font-label font-semibold text-on-surface hover:border-primary cursor-pointer"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteNotice(idx)}
-                      aria-label={`Delete ${n.title}`}
-                      className="p-2 rounded-full border border-outline bg-surface text-[#B3261E] hover:bg-[#B3261E]/10 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <div className="relative flex-1">
+                  <Search className="w-3.5 h-3.5 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={noticeSearch}
+                    onChange={(e) => setNoticeSearch(e.target.value)}
+                    placeholder="Search notices by title or date…"
+                    className="w-full pl-8 pr-3 py-2 rounded-lg border border-outline bg-surface-container font-body text-xs text-on-surface focus:outline-none focus:border-primary"
+                  />
                 </div>
-              ))}
+                <select
+                  value={noticeFilterTag}
+                  onChange={(e) =>
+                    setNoticeFilterTag(e.target.value as 'All' | SchoolNotice['tag'])
+                  }
+                  aria-label="Filter notices by category"
+                  className="px-3 py-2 rounded-lg border border-outline bg-surface-container font-label text-xs font-semibold text-on-surface focus:outline-none focus:border-primary"
+                >
+                  <option value="All">All Categories</option>
+                  <option value="Admissions">Admissions</option>
+                  <option value="Academic">Academic</option>
+                  <option value="Scholarships">Scholarships</option>
+                  <option value="Events">Events</option>
+                  <option value="Digital Campus">Digital Campus</option>
+                </select>
+              </div>
+
+              {indexedNotices.length === 0 ? (
+                <div className="bg-surface-container border border-outline rounded-2xl p-8 text-center font-body text-xs text-on-surface-variant">
+                  No notices match your filter. Clear the search or publish a new notice.
+                </div>
+              ) : (
+                indexedNotices.map(({ notice: n, idx }) => (
+                  <div
+                    key={`${n.id}-${idx}`}
+                    className="bg-surface-container border border-outline rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex flex-col gap-1">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-label font-semibold">
+                        <span className="text-accent">{n.tag}</span>
+                        <span className="text-on-surface-variant">· {n.date}</span>
+                        {n.status && <span className="text-primary">· {n.status}</span>}
+                        {n.pinned && <span className="text-[#1D4ED8]">· Pinned</span>}
+                      </div>
+                      <h4 className="font-display text-base font-extrabold text-on-surface">
+                        {n.title}
+                      </h4>
+                      <p className="font-body text-xs text-on-surface-variant line-clamp-2">
+                        {n.summary}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleNoticePin(idx)}
+                        aria-label={`Toggle pin for ${n.title}`}
+                        className={`p-2 rounded-lg border cursor-pointer ${
+                          n.pinned
+                            ? 'bg-primary text-white border-primary'
+                            : 'bg-surface border-outline text-on-surface-variant hover:text-primary'
+                        }`}
+                      >
+                        <Pin className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditNoticeIdx(idx);
+                          setNoticeTitle(n.title);
+                          setNoticeTag(n.tag);
+                          setNoticeStatus(n.status ?? 'Active');
+                          setNoticeDate(n.date);
+                          setNoticeSummary(n.summary);
+                          setNoticePinned(Boolean(n.pinned));
+                        }}
+                        className="px-3 py-1.5 rounded-lg border border-outline bg-surface text-xs font-label font-semibold text-on-surface hover:border-primary cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteNotice(idx)}
+                        aria-label={`Delete ${n.title}`}
+                        className="p-2 rounded-lg border border-outline bg-surface text-[#B3261E] hover:bg-[#B3261E]/10 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         )}
@@ -1446,205 +1640,104 @@ export function AdminPanelSection({
             </form>
 
             <div className="lg:col-span-7 flex flex-col gap-3">
-              <h3 className="font-display text-lg font-extrabold uppercase text-on-surface">
-                Events List ({events.length})
-              </h3>
-              {events.map((ev, idx) => (
-                <div
-                  key={`${ev.title}-${idx}`}
-                  className="bg-surface-container border border-outline rounded-[18px] p-4 flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <span className="font-label text-[10.5px] uppercase tracking-wider text-accent font-bold">
-                      {ev.meta} · {ev.date} · {ev.status}
-                    </span>
-                    <h4 className="font-display text-base font-extrabold text-on-surface">
-                      {ev.title}
-                    </h4>
-                    <p className="font-body text-xs text-on-surface-variant truncate">{ev.desc}</p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditEventIdx(idx);
-                        setEvTitle(ev.title);
-                        setEvMeta(ev.meta);
-                        setEvDate(ev.date);
-                        setEvDesc(ev.desc);
-                        setEvPublished(ev.status === 'published');
-                      }}
-                      className="px-3 py-1.5 rounded-full border border-outline bg-surface text-xs font-label font-semibold cursor-pointer"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteEvent(idx)}
-                      aria-label={`Delete ${ev.title}`}
-                      className="p-2 rounded-full border border-outline bg-surface text-[#B3261E] hover:bg-[#B3261E]/10 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-display text-lg font-extrabold uppercase text-on-surface tabular-nums">
+                  Events List ({indexedEvents.length}/{events.length})
+                </h3>
+                <div className="relative w-full sm:w-64">
+                  <Search className="w-3.5 h-3.5 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={eventSearch}
+                    onChange={(e) => setEventSearch(e.target.value)}
+                    placeholder="Search events…"
+                    className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-outline bg-surface-container font-body text-xs text-on-surface focus:outline-none focus:border-primary"
+                  />
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* TAB 5: HIGH ACHIEVERS REGISTRY */}
-        {activeTab === 'achievers' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <form
-              onSubmit={handleAddAchiever}
-              className="lg:col-span-5 bg-surface-container border border-outline rounded-[24px] p-6 flex flex-col gap-4"
-            >
-              <h2 className="font-display text-xl font-black uppercase text-on-surface border-b border-outline pb-3">
-                Add High Achiever Record
-              </h2>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
-                    Board
-                  </span>
-                  <select
-                    value={achBoard}
-                    onChange={(e) => setAchBoard(e.target.value as 'AKU-EB' | 'BISE')}
-                    className="px-3 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
-                  >
-                    <option value="BISE">BISE Mirpurkhas</option>
-                    <option value="AKU-EB">AKU-EB Karachi</option>
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
-                    Year
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    value={achYear}
-                    onChange={(e) => setAchYear(e.target.value)}
-                    className="px-3 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
-                  />
-                </label>
               </div>
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
-                  Student Name
-                </span>
-                <input
-                  type="text"
-                  required
-                  value={achName}
-                  onChange={(e) => setAchName(e.target.value)}
-                  placeholder="Student full name"
-                  className="px-3.5 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
-                  Father&apos;s Name
-                </span>
-                <input
-                  type="text"
-                  required
-                  value={achFather}
-                  onChange={(e) => setAchFather(e.target.value)}
-                  placeholder="Father full name"
-                  className="px-3.5 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
-                />
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
-                    Level
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    value={achLevel}
-                    onChange={(e) => setAchLevel(e.target.value)}
-                    placeholder="SSC / HSC"
-                    className="px-3 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
-                    Grade
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    value={achGrade}
-                    onChange={(e) => setAchGrade(e.target.value)}
-                    placeholder="A-1 / A"
-                    className="px-3 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
-                  />
-                </label>
-              </div>
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
-                  Board Distinction (optional)
-                </span>
-                <input
-                  type="text"
-                  value={achPos}
-                  onChange={(e) => setAchPos(e.target.value)}
-                  placeholder="e.g., 1st Position BISE"
-                  className="px-3.5 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
-                />
-              </label>
-              <button
-                type="submit"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-primary text-white py-2.5 px-5 font-label text-xs uppercase tracking-wider font-bold hover:bg-[#163B6B] cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add to High Achievers</span>
-              </button>
-            </form>
-
-            <div className="lg:col-span-7 flex flex-col gap-3">
-              <h3 className="font-display text-lg font-extrabold uppercase text-on-surface">
-                Added High Achievers ({customAchievers.length})
-              </h3>
-              {customAchievers.length === 0 ? (
-                <div className="bg-surface-container border border-outline rounded-[20px] p-8 text-center font-body text-sm text-on-surface-variant">
-                  No custom board achievers added yet. Official archive entries are already live on
-                  Heritage &amp; Honors.
+              {indexedEvents.length === 0 ? (
+                <div className="bg-surface-container border border-outline rounded-2xl p-8 text-center font-body text-xs text-on-surface-variant">
+                  No events match your search.
                 </div>
               ) : (
-                customAchievers.map((rec, idx) => (
+                indexedEvents.map(({ ev, idx }) => (
                   <div
-                    key={`${rec.name}-${idx}`}
-                    className="bg-surface-container border border-outline rounded-[18px] p-4 flex items-center justify-between gap-3"
+                    key={`${ev.title}-${idx}`}
+                    className="bg-surface-container border border-outline rounded-2xl p-4 flex items-center justify-between gap-3"
                   >
-                    <div>
-                      <span className="font-label text-[10.5px] uppercase text-accent font-bold">
-                        {rec.board} · {rec.year} · {rec.level} · Grade {rec.grade}
+                    <div className="min-w-0">
+                      <span className="font-label text-[11px] font-semibold text-accent">
+                        {ev.meta} · {ev.date} · {ev.status}
                       </span>
                       <h4 className="font-display text-base font-extrabold text-on-surface">
-                        {rec.name}
+                        {ev.title}
                       </h4>
-                      <p className="font-body text-xs text-on-surface-variant">
-                        S/O {rec.fatherName}
-                        {rec.position ? ` · ${rec.position}` : ''}
-                      </p>
+                      <p className="font-body text-xs text-on-surface-variant truncate">{ev.desc}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteAchiever(idx)}
-                      aria-label={`Remove ${rec.name}`}
-                      className="p-2 rounded-full border border-outline bg-surface text-[#B3261E] hover:bg-[#B3261E]/10 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditEventIdx(idx);
+                          setEvTitle(ev.title);
+                          setEvMeta(ev.meta);
+                          setEvDate(ev.date);
+                          setEvDesc(ev.desc);
+                          setEvPublished(ev.status === 'published');
+                        }}
+                        className="px-3 py-1.5 rounded-lg border border-outline bg-surface text-xs font-label font-semibold cursor-pointer hover:border-primary"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteEvent(idx)}
+                        aria-label={`Delete ${ev.title}`}
+                        className="p-2 rounded-lg border border-outline bg-surface text-[#B3261E] hover:bg-[#B3261E]/10 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))
               )}
             </div>
           </div>
+        )}
+
+        {/* TAB 2B: SECTIONS & MEDIA EDITOR */}
+        {activeTab === 'sections' && (
+          <AdminSectionsEditor
+            sectionsOverride={sectionsOverride}
+            uploadedMedia={uploadedMedia}
+            onUploadFile={handleUploadMediaFile}
+            onDeleteUploaded={handleDeleteUploadedMedia}
+            onSaveSections={handleSaveSections}
+            onResetAllSections={handleResetAllSections}
+          />
+        )}
+
+        {/* TAB 2C: HERITAGE & RECORDS EDITOR */}
+        {activeTab === 'heritage' && (
+          <AdminHeritageEditor
+            heritageOverride={heritageOverride}
+            onSaveHeritage={handleSaveHeritage}
+            onResetHeritage={handleResetHeritage}
+          />
+        )}
+
+        {/* TAB 3B: DOWNLOADS & SUBSCRIBERS */}
+        {activeTab === 'resources' && (
+          <AdminResourcesNewsletterPanel
+            downloads={downloadsList}
+            uploadedDocuments={uploadedDocuments}
+            subscribers={newsletterSubscribers}
+            onSaveDownloads={handleSaveDownloads}
+            onResetDownloads={handleResetDownloads}
+            onUploadDocument={handleUploadDocumentFile}
+            onDeleteDocument={handleDeleteUploadedDocument}
+            onDeleteSubscriber={handleDeleteSubscriber}
+          />
         )}
 
         {/* TAB 6: DEPARTMENTS */}
@@ -1659,17 +1752,29 @@ export function AdminPanelSection({
                   Update department scopes or visibility live across Academics, Departments, and Search.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={handleSaveDepartments}
-                className="inline-flex items-center gap-2 rounded-full bg-primary text-white py-2.5 px-6 font-label text-xs uppercase tracking-wider font-bold hover:bg-[#163B6B] cursor-pointer"
-              >
-                Save Department Changes
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={deptSearch}
+                    onChange={(e) => setDeptSearch(e.target.value)}
+                    placeholder="Filter departments…"
+                    className="pl-8 pr-3 py-2 rounded-lg border border-outline bg-surface-container font-body text-xs text-on-surface focus:outline-none focus:border-primary"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSaveDepartments}
+                  className="inline-flex items-center gap-2 rounded-lg bg-primary text-white py-2 px-5 font-label text-xs font-bold hover:bg-[#163B6B] cursor-pointer whitespace-nowrap"
+                >
+                  Save Changes
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {baseDepartments.map((dept) => {
+              {filteredDepartments.map((dept) => {
                 const ov = deptOverrides[dept.slug] ?? {};
                 const currentScope = ov.scope ?? dept.scope;
                 const currentDesc = ov.desc ?? dept.desc;
@@ -1964,7 +2069,36 @@ export function AdminPanelSection({
             </form>
           </div>
         )}
-      </section>
+        </section>
+      </div>
+
+      {/* Floating Feedback Toast */}
+      {feedback && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-5 right-5 z-[90] max-w-sm rounded-xl px-4 py-3 border shadow-xl flex items-center gap-3 font-body text-xs sm:text-sm font-medium ${
+            feedback.type === 'ok'
+              ? 'bg-[#0F294A] border-[#0E7C47] text-white'
+              : 'bg-[#7F1D1D] border-[#B3261E] text-white'
+          }`}
+        >
+          {feedback.type === 'ok' ? (
+            <CheckCircle2 className="w-4 h-4 text-[#86EFAC] shrink-0" />
+          ) : (
+            <AlertCircle className="w-4 h-4 text-[#FCA5A5] shrink-0" />
+          )}
+          <span className="flex-1 leading-snug">{feedback.text}</span>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            aria-label="Dismiss notification"
+            className="text-white/75 hover:text-white cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

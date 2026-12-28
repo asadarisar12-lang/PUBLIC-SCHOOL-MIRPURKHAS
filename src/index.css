@@ -1307,3 +1307,11 @@ html {
     transition: none !important;
   }
 }
+
+/* Keep crisp SaaS corner radii inside the Admin Console without altering public site tokens */
+#admin-panel-section {
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+}

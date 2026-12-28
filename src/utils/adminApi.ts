@@ -2,8 +2,13 @@ import type { AdmissionsConfig, FacultyMember, SchoolNotice, SlCmsRecord } from 
 import type {
   AdminPermission,
   AdminRole,
-  SanitizedAchieverInput,
+  HeritageOverrideConfig,
+  ManagedDownloadDoc,
+  NewsletterSubscriber,
+  SectionsOverrideConfig,
   SiteControlsConfig,
+  UploadedDocumentRecord,
+  UploadedMediaRecord,
   VacancyRecord,
 } from './adminAuthHelpers';
 
@@ -62,16 +67,21 @@ export interface PublicCmsBundle {
   noticesOverride: SchoolNotice[] | null;
   admissionsOverride: AdmissionsConfig | null;
   eventsOverride: SlCmsRecord[] | null;
-  customAchievers: SanitizedAchieverInput[];
   departmentOverrides: Record<string, DepartmentOverride>;
   facultyOverride: FacultyMember[] | null;
   vacanciesOverride: VacancyRecord[] | null;
   siteControls: SiteControlsConfig | null;
+  sectionsOverride: SectionsOverrideConfig | null;
+  heritageOverride: HeritageOverrideConfig | null;
+  downloadsOverride: ManagedDownloadDoc[] | null;
 }
 
 export interface AdminDashboardBundle extends PublicCmsBundle {
   admin: AdminSessionUser;
   inquiries: InquiryRecord[];
+  newsletterSubscribers: NewsletterSubscriber[];
+  uploadedMedia: UploadedMediaRecord[];
+  uploadedDocuments: UploadedDocumentRecord[];
   adminUsers: AdminManagedUser[];
   activityLog: ActivityLogEntry[];
 }
@@ -100,6 +110,18 @@ export async function submitPublicInquiry(payload: {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function subscribeNewsletter(
+  email: string,
+  source = 'psm-footer'
+): Promise<{ ok: boolean; id: string; alreadySubscribed?: boolean }> {
+  const res = await fetch('/api/public/newsletter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, source }),
   });
   return parseJsonOrThrow(res);
 }
@@ -199,29 +221,6 @@ export async function saveAdminEvents(
   return parseJsonOrThrow(res);
 }
 
-export async function addAdminAchiever(
-  token: string,
-  record: SanitizedAchieverInput
-): Promise<{ customAchievers: SanitizedAchieverInput[] }> {
-  const res = await fetch('/api/admin/achievers', {
-    method: 'POST',
-    headers: authHeaders(token),
-    body: JSON.stringify(record),
-  });
-  return parseJsonOrThrow(res);
-}
-
-export async function deleteAdminAchiever(
-  token: string,
-  index: number
-): Promise<{ customAchievers: SanitizedAchieverInput[] }> {
-  const res = await fetch(`/api/admin/achievers/${index}`, {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  return parseJsonOrThrow(res);
-}
-
 export async function saveAdminDepartmentOverrides(
   token: string,
   overrides: Record<string, DepartmentOverride>
@@ -292,6 +291,123 @@ export async function resetAdminSiteControls(token: string): Promise<void> {
     headers: { Authorization: `Bearer ${token}` },
   });
   await parseJsonOrThrow(res);
+}
+
+export async function saveAdminSectionsOverride(
+  token: string,
+  sections: SectionsOverrideConfig
+): Promise<{ sectionsOverride: SectionsOverrideConfig }> {
+  const res = await fetch('/api/admin/sections', {
+    method: 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify({ sections }),
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function resetAdminSectionsOverride(token: string): Promise<void> {
+  const res = await fetch('/api/admin/sections', {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  await parseJsonOrThrow(res);
+}
+
+export async function uploadAdminMedia(
+  token: string,
+  payload: { fileName: string; mimeType: string; dataBase64: string; label?: string }
+): Promise<{ item: UploadedMediaRecord; uploadedMedia: UploadedMediaRecord[] }> {
+  const res = await fetch('/api/admin/media/upload', {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function deleteAdminMedia(
+  token: string,
+  filename: string
+): Promise<{ uploadedMedia: UploadedMediaRecord[] }> {
+  const res = await fetch(`/api/admin/media/${encodeURIComponent(filename)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function saveAdminDownloads(
+  token: string,
+  downloads: ManagedDownloadDoc[]
+): Promise<{ downloads: ManagedDownloadDoc[] }> {
+  const res = await fetch('/api/admin/downloads', {
+    method: 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify({ downloads }),
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function resetAdminDownloads(token: string): Promise<void> {
+  const res = await fetch('/api/admin/downloads', {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  await parseJsonOrThrow(res);
+}
+
+export async function uploadAdminDocument(
+  token: string,
+  payload: { fileName: string; mimeType: string; dataBase64: string; label?: string }
+): Promise<{ item: UploadedDocumentRecord; uploadedDocuments: UploadedDocumentRecord[] }> {
+  const res = await fetch('/api/admin/documents/upload', {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function deleteAdminDocument(
+  token: string,
+  filename: string
+): Promise<{ uploadedDocuments: UploadedDocumentRecord[] }> {
+  const res = await fetch(`/api/admin/documents/${encodeURIComponent(filename)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function saveAdminHeritage(
+  token: string,
+  heritage: HeritageOverrideConfig
+): Promise<{ heritageOverride: HeritageOverrideConfig }> {
+  const res = await fetch('/api/admin/heritage', {
+    method: 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify({ heritage }),
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function resetAdminHeritage(token: string): Promise<void> {
+  const res = await fetch('/api/admin/heritage', {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  await parseJsonOrThrow(res);
+}
+
+export async function deleteNewsletterSubscriber(
+  token: string,
+  id: string
+): Promise<{ newsletterSubscribers: NewsletterSubscriber[] }> {
+  const res = await fetch(`/api/admin/newsletter/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return parseJsonOrThrow(res);
 }
 
 export async function createAdminUser(

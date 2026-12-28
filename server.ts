@@ -10,19 +10,28 @@ import {
   normalizeEmail,
   sanitizePermissions,
   sanitizeRole,
-  validateAchieverPayload,
   validateAdminPassword,
+  validateDownloadDocPayload,
   validateFacultyPayload,
+  validateHeritageOverridePayload,
   validateInquiryPayload,
   validateNoticePayload,
+  validateSectionsOverridePayload,
   validateSiteControlsPayload,
+  validateUploadedImagePayload,
+  validateUploadedPdfPayload,
   validateVacancyPayload,
   type AdminPermission,
   type AdminRole,
-  type SanitizedAchieverInput,
+  type HeritageOverrideConfig,
+  type ManagedDownloadDoc,
+  type NewsletterSubscriber,
   type SanitizedFacultyInput,
   type SanitizedNoticeInput,
+  type SectionsOverrideConfig,
   type SiteControlsConfig,
+  type UploadedDocumentRecord,
+  type UploadedMediaRecord,
   type VacancyRecord,
 } from './src/utils/adminAuthHelpers.ts';
 
@@ -86,11 +95,16 @@ interface AdminStoreData {
   noticesOverride: SanitizedNoticeInput[] | null;
   admissionsOverride: Record<string, unknown> | null;
   eventsOverride: StoredEventItem[] | null;
-  customAchievers: SanitizedAchieverInput[];
   departmentOverrides: Record<string, StoredDepartmentOverride>;
   facultyOverride: SanitizedFacultyInput[] | null;
   vacanciesOverride: VacancyRecord[] | null;
   siteControls: SiteControlsConfig | null;
+  sectionsOverride: SectionsOverrideConfig | null;
+  heritageOverride: HeritageOverrideConfig | null;
+  downloadsOverride: ManagedDownloadDoc[] | null;
+  uploadedMedia: UploadedMediaRecord[];
+  uploadedDocuments: UploadedDocumentRecord[];
+  newsletterSubscribers: NewsletterSubscriber[];
   inquiries: InquiryRecord[];
   activityLog: ActivityLogEntry[];
 }
@@ -101,16 +115,23 @@ const DEFAULT_STORE: AdminStoreData = {
   noticesOverride: null,
   admissionsOverride: null,
   eventsOverride: null,
-  customAchievers: [],
   departmentOverrides: {},
   facultyOverride: null,
   vacanciesOverride: null,
   siteControls: null,
+  sectionsOverride: null,
+  heritageOverride: null,
+  downloadsOverride: null,
+  uploadedMedia: [],
+  uploadedDocuments: [],
+  newsletterSubscribers: [],
   inquiries: [],
   activityLog: [],
 };
 
 const DATA_DIR = path.resolve(process.cwd(), '.psm-data');
+const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads');
+const DOCS_DIR = path.resolve(UPLOADS_DIR, 'docs');
 const STORE_PATH = path.resolve(DATA_DIR, 'psm-admin-store.json');
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
@@ -136,8 +157,9 @@ function readStore(): AdminStoreData {
       return {
         ...DEFAULT_STORE,
         adminUsers: [],
-        customAchievers: [],
         departmentOverrides: {},
+        uploadedMedia: [],
+        newsletterSubscribers: [],
         inquiries: [],
         activityLog: [],
       };
@@ -153,7 +175,6 @@ function readStore(): AdminStoreData {
           ? parsed.admissionsOverride
           : null,
       eventsOverride: Array.isArray(parsed.eventsOverride) ? parsed.eventsOverride : null,
-      customAchievers: Array.isArray(parsed.customAchievers) ? parsed.customAchievers : [],
       departmentOverrides:
         parsed.departmentOverrides && typeof parsed.departmentOverrides === 'object'
           ? parsed.departmentOverrides
@@ -164,6 +185,20 @@ function readStore(): AdminStoreData {
         parsed.siteControls && typeof parsed.siteControls === 'object'
           ? parsed.siteControls
           : null,
+      sectionsOverride:
+        parsed.sectionsOverride && typeof parsed.sectionsOverride === 'object'
+          ? parsed.sectionsOverride
+          : null,
+      heritageOverride:
+        parsed.heritageOverride && typeof parsed.heritageOverride === 'object'
+          ? parsed.heritageOverride
+          : null,
+      downloadsOverride: Array.isArray(parsed.downloadsOverride) ? parsed.downloadsOverride : null,
+      uploadedMedia: Array.isArray(parsed.uploadedMedia) ? parsed.uploadedMedia : [],
+      uploadedDocuments: Array.isArray(parsed.uploadedDocuments) ? parsed.uploadedDocuments : [],
+      newsletterSubscribers: Array.isArray(parsed.newsletterSubscribers)
+        ? parsed.newsletterSubscribers
+        : [],
       inquiries: Array.isArray(parsed.inquiries) ? parsed.inquiries : [],
       activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog : [],
     };
@@ -171,8 +206,10 @@ function readStore(): AdminStoreData {
     return {
       ...DEFAULT_STORE,
       adminUsers: [],
-      customAchievers: [],
       departmentOverrides: {},
+      uploadedMedia: [],
+      uploadedDocuments: [],
+      newsletterSubscribers: [],
       inquiries: [],
       activityLog: [],
     };
@@ -382,7 +419,53 @@ async function startServer() {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '512kb' }));
+  app.use(express.json({ limit: '16mb' }));
+
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  fs.mkdirSync(DOCS_DIR, { recursive: true });
+
+  // Serve real uploaded PDFs safely with strict filename check, containment check, and nosniff headers
+  app.get('/uploads/docs/:filename', (req, res) => {
+    const filename = String(req.params.filename || '').trim();
+    if (!/^doc-[a-f0-9-]+\.pdf$/.test(filename)) {
+      res.status(400).json({ error: 'Invalid document filename.' });
+      return;
+    }
+    const resolvedPath = path.resolve(DOCS_DIR, filename);
+    if (!resolvedPath.startsWith(DOCS_DIR + path.sep) || !fs.existsSync(resolvedPath)) {
+      res.status(404).json({ error: 'Document not found.' });
+      return;
+    }
+    const store = readStore();
+    const record = store.uploadedDocuments.find((d) => d.filename === filename);
+    const safeDownloadName = (record?.label || filename)
+      .replace(/[^a-zA-Z0-9._\-\s]/g, '')
+      .trim()
+      .replace(/\s+/g, '-');
+    const finalName = safeDownloadName
+      ? safeDownloadName.toLowerCase().endsWith('.pdf')
+        ? safeDownloadName
+        : `${safeDownloadName}.pdf`
+      : filename;
+    const forceDownload = req.query.download === '1';
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader(
+      'Content-Disposition',
+      `${forceDownload ? 'attachment' : 'inline'}; filename="${finalName}"`
+    );
+    res.sendFile(resolvedPath);
+  });
+
+  app.use(
+    '/uploads',
+    express.static(UPLOADS_DIR, {
+      fallthrough: true,
+      maxAge: '1h',
+    })
+  );
 
   // 1. Public CMS bundle for live website hydration (never exposes PII or auth records)
   app.get('/api/cms/public', (_req, res) => {
@@ -391,11 +474,13 @@ async function startServer() {
       noticesOverride: store.noticesOverride,
       admissionsOverride: store.admissionsOverride,
       eventsOverride: store.eventsOverride,
-      customAchievers: store.customAchievers,
       departmentOverrides: store.departmentOverrides,
       facultyOverride: store.facultyOverride,
       vacanciesOverride: store.vacanciesOverride,
       siteControls: store.siteControls,
+      sectionsOverride: store.sectionsOverride,
+      heritageOverride: store.heritageOverride,
+      downloadsOverride: store.downloadsOverride,
     });
   });
 
@@ -423,6 +508,41 @@ async function startServer() {
     store.inquiries = [record, ...store.inquiries].slice(0, 250);
     writeStore(store);
     res.status(201).json({ ok: true, id: record.id });
+  });
+
+  // 2b. Public Newsletter Subscription capture
+  app.post('/api/public/newsletter', (req, res) => {
+    const clientIp = req.ip || 'unknown';
+    if (isRateLimited(`nl:${clientIp}`)) {
+      res.status(429).json({ error: 'Too many requests. Please wait a few minutes.' });
+      return;
+    }
+    const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+    const email = normalizeEmail(body.email);
+    const source = clampText(body.source, 40) || 'psm-footer';
+    if (!isValidEmail(email)) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+
+    const store = readStore();
+    const existing = store.newsletterSubscribers.find((s) => normalizeEmail(s.email) === email);
+    if (existing) {
+      existing.subscribedAt = new Date().toISOString();
+      writeStore(store);
+      res.json({ ok: true, id: existing.id, alreadySubscribed: true });
+      return;
+    }
+
+    const sub: NewsletterSubscriber = {
+      id: `sub-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+      email,
+      source,
+      subscribedAt: new Date().toISOString(),
+    };
+    store.newsletterSubscribers = [sub, ...store.newsletterSubscribers].slice(0, 1000);
+    writeStore(store);
+    res.status(201).json({ ok: true, id: sub.id });
   });
 
   // 3. Admin auth status (never returns hashes or passwords)
@@ -667,17 +787,36 @@ async function startServer() {
     const store = readStore();
     const canSeeInquiries = admin.isPrimary || admin.permissions.includes('inquiries');
     const canSeeAccess = admin.isPrimary || admin.permissions.includes('access');
+    const canSeeResources = admin.isPrimary || admin.permissions.includes('resources');
+    const canSeeSections = admin.isPrimary || admin.permissions.includes('sections');
+
+    const activeMedia = store.uploadedMedia.filter((m) => {
+      if (!/^[a-zA-Z0-9_-]+\.(png|jpg|webp)$/.test(m.filename)) return false;
+      const target = path.resolve(UPLOADS_DIR, m.filename);
+      return target.startsWith(UPLOADS_DIR + path.sep) && fs.existsSync(target);
+    });
+
+    const activeDocuments = store.uploadedDocuments.filter((d) => {
+      if (!/^doc-[a-f0-9-]+\.pdf$/.test(d.filename)) return false;
+      const target = path.resolve(DOCS_DIR, d.filename);
+      return target.startsWith(DOCS_DIR + path.sep) && fs.existsSync(target);
+    });
 
     res.json({
       admin,
       noticesOverride: store.noticesOverride,
       admissionsOverride: store.admissionsOverride,
       eventsOverride: store.eventsOverride,
-      customAchievers: store.customAchievers,
       departmentOverrides: store.departmentOverrides,
       facultyOverride: store.facultyOverride,
       vacanciesOverride: store.vacanciesOverride,
       siteControls: store.siteControls,
+      sectionsOverride: store.sectionsOverride,
+      heritageOverride: store.heritageOverride,
+      downloadsOverride: store.downloadsOverride,
+      uploadedMedia: canSeeSections ? activeMedia : [],
+      uploadedDocuments: canSeeResources ? activeDocuments : [],
+      newsletterSubscribers: canSeeResources ? store.newsletterSubscribers : [],
       inquiries: canSeeInquiries ? store.inquiries : [],
       adminUsers: canSeeAccess ? store.adminUsers.map(sanitizeStoredAdminUser) : [],
       activityLog: store.activityLog.slice(0, 30),
@@ -902,33 +1041,235 @@ async function startServer() {
     res.json({ events: sanitized });
   });
 
-  // 12. High Achievers Routes
-  app.post('/api/admin/achievers', requireAdmin, requirePermission('achievers'), (req: AuthedRequest, res) => {
+  // 12. Confined Media Upload & Management Routes (Sections & Media)
+  app.post('/api/admin/media/upload', requireAdmin, requirePermission('sections'), (req: AuthedRequest, res) => {
     const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
-    const parsed = validateAchieverPayload(body);
+    const parsed = validateUploadedImagePayload(body);
     if (parsed.ok === false) {
       res.status(400).json({ error: parsed.error });
       return;
     }
-    const store = readStore();
-    store.customAchievers = [parsed.record, ...store.customAchievers].slice(0, 100);
-    recordActivity(store, req.adminSession!.email, 'Added High Achiever', `${parsed.record.name} (${parsed.record.board})`);
-    writeStore(store);
-    res.status(201).json({ customAchievers: store.customAchievers });
-  });
 
-  app.delete('/api/admin/achievers/:index', requireAdmin, requirePermission('achievers'), (req: AuthedRequest, res) => {
-    const idx = Number.parseInt(req.params.index, 10);
-    const store = readStore();
-    if (!Number.isFinite(idx) || idx < 0 || idx >= store.customAchievers.length) {
-      res.status(404).json({ error: 'Achiever record not found.' });
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    const safeFilename = `img-${crypto.randomUUID()}.${parsed.ext}`;
+    const resolvedPath = path.resolve(UPLOADS_DIR, safeFilename);
+    if (!resolvedPath.startsWith(UPLOADS_DIR + path.sep)) {
+      res.status(400).json({ error: 'Invalid upload destination.' });
       return;
     }
-    const removed = store.customAchievers[idx];
-    store.customAchievers = store.customAchievers.filter((_, i) => i !== idx);
-    recordActivity(store, req.adminSession!.email, 'Removed High Achiever', removed?.name || 'Achiever entry');
+
+    fs.writeFileSync(resolvedPath, parsed.buffer);
+    const record: UploadedMediaRecord = {
+      filename: safeFilename,
+      url: `/uploads/${safeFilename}`,
+      label: parsed.label,
+      mimeType: parsed.mimeType,
+      sizeBytes: parsed.buffer.length,
+      uploadedAt: new Date().toISOString(),
+      uploadedBy: req.adminSession!.email,
+    };
+
+    const store = readStore();
+    store.uploadedMedia = [record, ...store.uploadedMedia].slice(0, 80);
+    recordActivity(store, req.adminSession!.email, 'Uploaded Campus Photo', record.label);
     writeStore(store);
-    res.json({ customAchievers: store.customAchievers });
+    res.status(201).json({ item: record, uploadedMedia: store.uploadedMedia });
+  });
+
+  app.get('/api/admin/media', requireAdmin, requirePermission('sections'), (_req: AuthedRequest, res) => {
+    const store = readStore();
+    const activeMedia = store.uploadedMedia.filter((m) => {
+      if (!/^[a-zA-Z0-9_-]+\.(png|jpg|webp)$/.test(m.filename)) return false;
+      const target = path.resolve(UPLOADS_DIR, m.filename);
+      return target.startsWith(UPLOADS_DIR + path.sep) && fs.existsSync(target);
+    });
+    res.json({ uploadedMedia: activeMedia });
+  });
+
+  app.delete('/api/admin/media/:filename', requireAdmin, requirePermission('sections'), (req: AuthedRequest, res) => {
+    const filename = String(req.params.filename || '').trim();
+    if (!/^[a-zA-Z0-9_-]+\.(png|jpg|webp)$/.test(filename)) {
+      res.status(400).json({ error: 'Invalid filename.' });
+      return;
+    }
+    const target = path.resolve(UPLOADS_DIR, filename);
+    if (!target.startsWith(UPLOADS_DIR + path.sep)) {
+      res.status(400).json({ error: 'Invalid file path.' });
+      return;
+    }
+    if (fs.existsSync(target)) {
+      fs.unlinkSync(target);
+    }
+    const store = readStore();
+    store.uploadedMedia = store.uploadedMedia.filter((m) => m.filename !== filename);
+    recordActivity(store, req.adminSession!.email, 'Deleted Campus Photo', filename);
+    writeStore(store);
+    res.json({ uploadedMedia: store.uploadedMedia });
+  });
+
+  // 12b. Section-by-Section Content & Pictures Override Routes
+  app.put('/api/admin/sections', requireAdmin, requirePermission('sections'), (req: AuthedRequest, res) => {
+    const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+    if (!body.sections || typeof body.sections !== 'object') {
+      res.status(400).json({ error: 'Sections override object is required.' });
+      return;
+    }
+    const sanitized = validateSectionsOverridePayload(body.sections);
+    const store = readStore();
+    store.sectionsOverride = sanitized;
+    const keys = Object.keys(sanitized);
+    recordActivity(
+      store,
+      req.adminSession!.email,
+      'Updated Page Sections',
+      keys.length ? `Updated: ${keys.join(', ')}` : 'Reset custom sections'
+    );
+    writeStore(store);
+    res.json({ sectionsOverride: sanitized });
+  });
+
+  app.delete('/api/admin/sections', requireAdmin, requirePermission('sections'), (req: AuthedRequest, res) => {
+    const store = readStore();
+    store.sectionsOverride = null;
+    recordActivity(store, req.adminSession!.email, 'Restored All Sections', 'Reset website sections to default');
+    writeStore(store);
+    res.json({ ok: true });
+  });
+
+  // 12b-2. Heritage & Records Override Routes (Chairman, Former Principals, Donors, SMT)
+  app.put('/api/admin/heritage', requireAdmin, requirePermission('sections'), (req: AuthedRequest, res) => {
+    const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+    if (!body.heritage || typeof body.heritage !== 'object') {
+      res.status(400).json({ error: 'Heritage records object is required.' });
+      return;
+    }
+    const sanitized = validateHeritageOverridePayload(body.heritage);
+    const store = readStore();
+    store.heritageOverride = sanitized;
+    const keys = Object.keys(sanitized);
+    recordActivity(
+      store,
+      req.adminSession!.email,
+      'Updated Heritage & Records',
+      keys.length ? `Updated: ${keys.join(', ')}` : 'Cleared custom heritage records'
+    );
+    writeStore(store);
+    res.json({ heritageOverride: sanitized });
+  });
+
+  app.delete('/api/admin/heritage', requireAdmin, requirePermission('sections'), (req: AuthedRequest, res) => {
+    const store = readStore();
+    store.heritageOverride = null;
+    recordActivity(store, req.adminSession!.email, 'Restored Heritage Defaults', 'Reset heritage & records to default');
+    writeStore(store);
+    res.json({ ok: true });
+  });
+
+  // 12c. Real PDF Document Uploads & Downloads Routes
+  app.post('/api/admin/documents/upload', requireAdmin, requirePermission('resources'), (req: AuthedRequest, res) => {
+    const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+    const parsed = validateUploadedPdfPayload(body);
+    if (parsed.ok === false) {
+      res.status(400).json({ error: parsed.error });
+      return;
+    }
+
+    fs.mkdirSync(DOCS_DIR, { recursive: true });
+    const safeFilename = `doc-${crypto.randomUUID()}.pdf`;
+    const resolvedPath = path.resolve(DOCS_DIR, safeFilename);
+    if (!resolvedPath.startsWith(DOCS_DIR + path.sep)) {
+      res.status(400).json({ error: 'Invalid upload destination.' });
+      return;
+    }
+
+    fs.writeFileSync(resolvedPath, parsed.buffer);
+    const record: UploadedDocumentRecord = {
+      filename: safeFilename,
+      url: `/uploads/docs/${safeFilename}`,
+      label: parsed.label,
+      mimeType: 'application/pdf',
+      sizeBytes: parsed.buffer.length,
+      uploadedAt: new Date().toISOString(),
+      uploadedBy: req.adminSession!.email,
+    };
+
+    const store = readStore();
+    store.uploadedDocuments = [record, ...store.uploadedDocuments].slice(0, 60);
+    recordActivity(store, req.adminSession!.email, 'Uploaded School PDF', record.label);
+    writeStore(store);
+    res.status(201).json({ item: record, uploadedDocuments: store.uploadedDocuments });
+  });
+
+  app.get('/api/admin/documents', requireAdmin, requirePermission('resources'), (_req: AuthedRequest, res) => {
+    const store = readStore();
+    const activeDocuments = store.uploadedDocuments.filter((d) => {
+      if (!/^doc-[a-f0-9-]+\.pdf$/.test(d.filename)) return false;
+      const target = path.resolve(DOCS_DIR, d.filename);
+      return target.startsWith(DOCS_DIR + path.sep) && fs.existsSync(target);
+    });
+    res.json({ uploadedDocuments: activeDocuments });
+  });
+
+  app.delete('/api/admin/documents/:filename', requireAdmin, requirePermission('resources'), (req: AuthedRequest, res) => {
+    const filename = String(req.params.filename || '').trim();
+    if (!/^doc-[a-f0-9-]+\.pdf$/.test(filename)) {
+      res.status(400).json({ error: 'Invalid filename.' });
+      return;
+    }
+    const target = path.resolve(DOCS_DIR, filename);
+    if (!target.startsWith(DOCS_DIR + path.sep)) {
+      res.status(400).json({ error: 'Invalid file path.' });
+      return;
+    }
+    if (fs.existsSync(target)) {
+      fs.unlinkSync(target);
+    }
+    const store = readStore();
+    store.uploadedDocuments = store.uploadedDocuments.filter((d) => d.filename !== filename);
+    recordActivity(store, req.adminSession!.email, 'Deleted School PDF', filename);
+    writeStore(store);
+    res.json({ uploadedDocuments: store.uploadedDocuments });
+  });
+
+  // 12d. Downloads Documents & Newsletter Subscribers Routes
+  app.put('/api/admin/downloads', requireAdmin, requirePermission('resources'), (req: AuthedRequest, res) => {
+    const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+    if (!Array.isArray(body.downloads)) {
+      res.status(400).json({ error: 'Downloads array is required.' });
+      return;
+    }
+    const sanitized: ManagedDownloadDoc[] = [];
+    for (let i = 0; i < body.downloads.length && i < 40; i++) {
+      const item = body.downloads[i];
+      if (!item || typeof item !== 'object') continue;
+      const parsed = validateDownloadDocPayload(item as Record<string, unknown>, `doc-${Date.now()}-${i}`);
+      if (parsed.ok === false) {
+        res.status(400).json({ error: parsed.error });
+        return;
+      }
+      sanitized.push(parsed.doc);
+    }
+    const store = readStore();
+    store.downloadsOverride = sanitized;
+    recordActivity(store, req.adminSession!.email, 'Updated Downloads Center', `${sanitized.length} official documents`);
+    writeStore(store);
+    res.json({ downloads: sanitized });
+  });
+
+  app.delete('/api/admin/downloads', requireAdmin, requirePermission('resources'), (req: AuthedRequest, res) => {
+    const store = readStore();
+    store.downloadsOverride = null;
+    recordActivity(store, req.adminSession!.email, 'Restored Default Downloads', 'Reset downloads documents');
+    writeStore(store);
+    res.json({ ok: true });
+  });
+
+  app.delete('/api/admin/newsletter/:id', requireAdmin, requirePermission('resources'), (req: AuthedRequest, res) => {
+    const store = readStore();
+    store.newsletterSubscribers = store.newsletterSubscribers.filter((s) => s.id !== req.params.id);
+    recordActivity(store, req.adminSession!.email, 'Removed Subscriber', req.params.id);
+    writeStore(store);
+    res.json({ newsletterSubscribers: store.newsletterSubscribers });
   });
 
   // 13. Departments Routes

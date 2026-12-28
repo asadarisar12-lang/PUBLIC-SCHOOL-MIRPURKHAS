@@ -1,21 +1,33 @@
 import { useEffect, useRef } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { HERO_GALLERY_ITEMS } from '../data/psmData';
+import { DEFAULT_GALLERY_SECTION } from '../data/psmSectionDefaults';
+import type { GallerySectionOverride } from '../utils/adminAuthHelpers';
 import { ResilientImage } from './ResilientImage';
 
 interface GallerySectionProps {
   onExploreSchool: () => void;
   onOpenAdmissions: () => void;
   onOpenGalleryLightbox: (items: { src: string; caption: string }[], index: number) => void;
+  liveGallery?: GallerySectionOverride | null;
 }
 
 export function GallerySection({
   onExploreSchool,
   onOpenAdmissions,
   onOpenGalleryLightbox,
+  liveGallery,
 }: GallerySectionProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+
+  const kicker = liveGallery?.kicker?.trim() || DEFAULT_GALLERY_SECTION.kicker;
+  const heading = liveGallery?.heading?.trim() || DEFAULT_GALLERY_SECTION.heading;
+  const subtitle = liveGallery?.subtitle?.trim() || DEFAULT_GALLERY_SECTION.subtitle;
+  const footerText = liveGallery?.footerText?.trim() || DEFAULT_GALLERY_SECTION.footerText;
+  const items =
+    liveGallery?.items && liveGallery.items.length > 0
+      ? liveGallery.items
+      : DEFAULT_GALLERY_SECTION.items;
 
   useEffect(() => {
     const viewport = viewportRef.current;
@@ -105,7 +117,7 @@ export function GallerySection({
       if (dragTravel < 6 && downTarget) {
         const idx = parseInt(downTarget.getAttribute('data-gallery-index') || '0', 10);
         if (!Number.isNaN(idx)) {
-          onOpenGalleryLightbox(HERO_GALLERY_ITEMS, idx);
+          onOpenGalleryLightbox(items, idx);
         }
       }
       downTarget = null;
@@ -134,7 +146,7 @@ export function GallerySection({
       viewport.removeEventListener('pointercancel', endDrag);
       viewport.removeEventListener('wheel', onWheel);
     };
-  }, [onOpenGalleryLightbox]);
+  }, [onOpenGalleryLightbox, items]);
 
   return (
     <section
@@ -144,13 +156,13 @@ export function GallerySection({
       {/* Centered Heading */}
       <div className="max-w-[1260px] w-full mx-auto px-4 md:px-8 text-center flex flex-col items-center gap-2 pt-4">
         <span className="font-label text-label-sm uppercase text-on-surface-variant">
-          OFFICIAL PSM ARCHIVE • MIRPURKHAS
+          {kicker}
         </span>
         <h2 className="font-display text-display-xl-mobile md:text-[42px] xl:text-[52px] font-black leading-[1.02] uppercase text-on-surface text-balance">
-          Life at PSM
+          {heading}
         </h2>
         <p className="font-body text-body-lg text-on-surface-variant max-w-2xl text-pretty">
-          A glimpse into our campus, people, achievements and unforgettable moments.
+          {subtitle}
         </p>
       </div>
 
@@ -174,19 +186,19 @@ export function GallerySection({
         {/* Viewport */}
         <div ref={viewportRef} className="w-full overflow-hidden cursor-grab touch-pan-y">
           <div ref={trackRef} className="flex w-max gap-3 sm:gap-4 pr-3 sm:pr-4 py-4 select-none will-change-transform">
-            {[...HERO_GALLERY_ITEMS, ...HERO_GALLERY_ITEMS].map((item, idx) => {
-              const originalIndex = idx % HERO_GALLERY_ITEMS.length;
+            {[...items, ...items].map((item, idx) => {
+              const originalIndex = idx % items.length;
               return (
                 <div
                   key={`gal-${idx}`}
                   data-gallery-index={originalIndex}
                   role="button"
-                  tabIndex={idx < HERO_GALLERY_ITEMS.length ? 0 : -1}
+                  tabIndex={idx < items.length ? 0 : -1}
                   aria-label={`Preview ${item.caption}`}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      onOpenGalleryLightbox(HERO_GALLERY_ITEMS, originalIndex);
+                      onOpenGalleryLightbox(items, originalIndex);
                     }
                   }}
                   className="w-48 h-64 sm:w-64 sm:h-[22rem] flex-shrink-0 rounded-2xl overflow-hidden bg-surface-variant select-none cursor-zoom-in"
@@ -222,8 +234,7 @@ export function GallerySection({
       {/* Bottom Description & CTAs */}
       <div className="max-w-[1260px] w-full mx-auto px-4 md:px-8 pb-6 text-center flex flex-col items-center gap-6">
         <p className="font-body text-body-lg text-on-surface-variant max-w-2xl text-pretty">
-          Explore the moments that define Mir Sher Muhammad Khan Talpur Public School — from
-          academic excellence and innovation to campus life and student achievements.
+          {footerText}
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-4">

@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Copy,
   Download,
+  ExternalLink,
   Eye,
   FileSpreadsheet,
   FileText,
@@ -19,11 +20,14 @@ import {
   X,
 } from 'lucide-react';
 import {
+  DEFAULT_DOWNLOAD_DOCS,
   PSM_NOTICES,
   PSM_RESULTS_PORTALS,
   PSM_SCHOOL_INFO,
+  RealDownloadDoc,
   SchoolNotice,
 } from '../data/psmData';
+import type { ManagedDownloadDoc } from '../utils/adminAuthHelpers';
 import { ScrollReveal } from './ScrollReveal';
 import { lockBodyScroll } from '../utils/scrollLock';
 import { generatePsmPdf } from '../utils/generatePsmPdf';
@@ -144,220 +148,7 @@ const NOTICE_DETAILS: Record<string, NoticeDetails> = {
   },
 };
 
-interface RealDownloadDoc {
-  id: string;
-  category: 'Admissions' | 'School Info' | 'Scholarships' | 'Exams & Fees';
-  title: string;
-  tinyMeta: string;
-  shortDesc: string;
-  fileName: string;
-  updatedLabel: string;
-  officePhone: string;
-  officeLabel: string;
-  sections: { heading: string; lines: string[] }[];
-}
-
-const REAL_DOWNLOAD_DOCS: RealDownloadDoc[] = [
-  {
-    id: 'admission-sheet-2026',
-    category: 'Admissions',
-    title: 'Admission Checklist (2026–27)',
-    tinyMeta: 'Dates & required documents',
-    shortDesc: 'Exact admission dates, streams offered, documents to bring, and Director Admission contact.',
-    fileName: 'PSM-Admissions-2026-27-Checklist.pdf',
-    updatedLabel: 'Session 2026–27',
-    officePhone: '+92 333 7594174',
-    officeLabel: 'Director Admission: Prof. Muhammad Nawaz',
-    sections: [
-      {
-        heading: 'Schedule (Session 2026–27 — Archived)',
-        lines: [
-          'Classes Covered: Prep to Class XII',
-          'Streams Offered: Pre-Medical, Pre-Engineering, Computer Science',
-          'Last Date to Apply: 25 March 2026',
-          'Entry Test Date: 25 March 2026',
-          'Shortlisted Interviews: 26 March 2026',
-          'Classes Start: 1 April 2026',
-        ],
-      },
-      {
-        heading: 'Documents Required at Campus Office',
-        lines: [
-          'Student NADRA B-Form / Birth Certificate (copy)',
-          'Recent passport-size photographs of the student',
-          'Previous school leaving certificate / last result card',
-          'Parent / Guardian CNIC copy',
-        ],
-      },
-      {
-        heading: 'Where to Submit / Ask Questions',
-        lines: [
-          'Campus: Near Polytechnic College, Jhuluri Road, Mirpurkhas, Sindh',
-          'Office Hours: Monday – Saturday, 8:00 AM – 2:00 PM',
-          'Director Admission: Prof. Muhammad Nawaz (+92 333 7594174)',
-          'General Administration: +92 333 2684955',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'prospectus-summary',
-    category: 'School Info',
-    title: 'School Prospectus Summary',
-    tinyMeta: 'History, hostels & boards',
-    shortDesc: 'School history (Est. 1980), 14 departments, 4 hostels, boards, and leadership contacts.',
-    fileName: 'PSM-Mirpurkhas-Prospectus-Summary.pdf',
-    updatedLabel: 'School Guide',
-    officePhone: '+92 333 2684955',
-    officeLabel: 'Principal: Prof. Engr. Imran Ahmed Larik',
-    sections: [
-      {
-        heading: 'Institution Overview',
-        lines: [
-          'Full Name: Mir Sher Muhammad Khan Talpur Public School, Mirpurkhas',
-          'Inaugurated: 2 July 1980 (by then-Governor of Sindh Lt. Gen. S. M. Abbasi)',
-          'Levels: Prep / KG to Class XII (Higher Secondary)',
-          'Affiliated Boards: BISE Mirpurkhas (SSC & HSSC) and AKU-EB Karachi',
-          'Academic Strength: 14 Academic Departments & 120+ Faculty Members',
-        ],
-      },
-      {
-        heading: 'Campus Facilities',
-        lines: [
-          'Four residential hostels for boarder students',
-          'Central library, science laboratories & ICT computer labs',
-          '24/7 campus medical dispensary & dedicated sports grounds',
-          'Xcubator Incubation & STEAM Center (launched 2025)',
-        ],
-      },
-      {
-        heading: 'Board of Governors (BoG)',
-        lines: [
-          'Chairman: Commissioner, Mirpurkhas Division',
-          'Members: Deputy Commissioner Office, School Education & Literacy Dept. (Sindh), BISE Mirpurkhas, Finance Dept., and citizen members',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'sef-scholarship-sheet',
-    category: 'Scholarships',
-    title: 'SEF & SSESP Scholarship Guide',
-    tinyMeta: '~450 seats & focal contact',
-    shortDesc: 'Key details on the ~450 SEF scholarships, March 2026 deadline, and focal person contact.',
-    fileName: 'PSM-SEF-SSESP-Scholarship-Guide.pdf',
-    updatedLabel: '2025–26 Cycle',
-    officePhone: '+92 336 0130072',
-    officeLabel: 'Focal Person: Prof. Engr. Jugal Kumar',
-    sections: [
-      {
-        heading: 'Program Facts',
-        lines: [
-          'Partners: Sindh Education Foundation (SEF) & SSESP',
-          'Total Active Scholarships: Around 450 SEF scholarship students',
-          '2025–26 Application Last Date: 23 March 2026',
-          'Focus: Merit transitions for students from SE&LD and SEF-assisted schools across Sindh',
-        ],
-      },
-      {
-        heading: 'How to Verify or Ask About Next Intake',
-        lines: [
-          'Contact Focal Person: Prof. Engr. Jugal Kumar',
-          'Phone: +92 336 0130072',
-          'Office Hours: Monday – Saturday, 8:00 AM – 2:00 PM',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'exam-board-contacts',
-    category: 'Exams & Fees',
-    title: 'Exams & Results Help Sheet',
-    tinyMeta: 'BISE, AKU-EB & app contacts',
-    shortDesc: 'Who to contact for BISE Mirpurkhas, AKU-EB merit lists, and school term results.',
-    fileName: 'PSM-Examinations-Results-Contacts.pdf',
-    updatedLabel: 'Session 2026',
-    officePhone: '+92 333 2684955',
-    officeLabel: 'School Examinations Cell',
-    sections: [
-      {
-        heading: 'Official Examination Incharges',
-        lines: [
-          'Sindh Board (BISE Mirpurkhas — SSC & HSSC): Mr. Zain Ul Abden',
-          'AKU-EB Karachi (Merit Lists & Results): Ms. Ghulam Fatima',
-          'Internal School Term Exams: Mr. Zulfiqar Ali',
-          'Admissions Entry Test & Merit Lists: Prof. Muhammad Nawaz (+92 333 7594174)',
-        ],
-      },
-      {
-        heading: 'How Parents Check Term Results & Fee Vouchers',
-        lines: [
-          'Android App: "Public School Mirpurkhas" (by DigiCop Solutions) on Google Play',
-          'App includes: Attendance, Homework, Timetables, Fee Vouchers, Date Sheets & Term Results',
-          'Campus Desk: Visit during Parent-Teacher Meetings or Mon–Sat, 8:00 AM – 2:00 PM',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'hostel-rules-sheet',
-    category: 'School Info',
-    title: 'Hostel, Uniform & Rules',
-    tinyMeta: 'Day scholars & boarders',
-    shortDesc: 'Quick printable summary of day-scholar discipline, uniform, and boarding guidelines.',
-    fileName: 'PSM-Hostel-Uniform-Rules.pdf',
-    updatedLabel: 'Campus Guide',
-    officePhone: '+92 333 2684955',
-    officeLabel: 'Administration & Hostel Wardens',
-    sections: [
-      {
-        heading: 'Daily Campus & Uniform Standards',
-        lines: [
-          'Students must wear clean, complete school uniform during classes and assemblies.',
-          'Punctuality for morning assembly, classes, and exams is strictly expected.',
-          'Respectful conduct toward teachers, staff, and fellow students is required at all times.',
-        ],
-      },
-      {
-        heading: 'Boarders & Hostel Guidelines',
-        lines: [
-          'Boarders follow fixed daily routines for study hours, dining mess, games, and rest.',
-          'Exit from campus requires formal warden permission and verified parent authorization.',
-          '24/7 campus dispensary support is available for resident scholars.',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'fee-accounts-sheet',
-    category: 'Exams & Fees',
-    title: 'Fee Challan & Concession Guide',
-    tinyMeta: 'Vouchers & discount steps',
-    shortDesc: 'How to get term fee vouchers, request a duplicate challan, or apply for concessions.',
-    fileName: 'PSM-Fee-Challan-Guide.pdf',
-    updatedLabel: 'Accounts Office',
-    officePhone: '+92 333 2684955',
-    officeLabel: 'Accounts & Administration Office',
-    sections: [
-      {
-        heading: 'Where to Get Fee Vouchers',
-        lines: [
-          'View active fee vouchers inside the "Public School Mirpurkhas" parent mobile app.',
-          'Visit the campus Accounts Office (Mon–Sat, 8:00 AM – 2:00 PM) for printed challans.',
-          'Note: Exact class-wise PKR amounts are issued directly on campus challans.',
-        ],
-      },
-      {
-        heading: 'Applying for Sibling / Need-Based Concessions',
-        lines: [
-          'Submit a written application with student name, class, and roll number.',
-          'Attach previous paid challan and supporting family/income documents.',
-          'Contact: Administration Office (+92 333 2684955)',
-        ],
-      },
-    ],
-  },
-];
+// Default downloadable documents imported from ../data/psmData (DEFAULT_DOWNLOAD_DOCS)
 
 function buildPrintableHtml(doc: RealDownloadDoc): string {
   const esc = (s: string) =>
@@ -475,10 +266,13 @@ const RESULT_QUICK: Record<string, { shortOffice: string; status: string; phone?
 
 interface PortalHubSectionProps {
   liveNotices?: SchoolNotice[] | null;
+  liveDownloads?: ManagedDownloadDoc[] | null;
 }
 
-export function PortalHubSection({ liveNotices }: PortalHubSectionProps = {}) {
+export function PortalHubSection({ liveNotices, liveDownloads }: PortalHubSectionProps = {}) {
   const activeNotices = liveNotices && liveNotices.length > 0 ? liveNotices : PSM_NOTICES;
+  const activeDownloads =
+    liveDownloads && liveDownloads.length > 0 ? liveDownloads : DEFAULT_DOWNLOAD_DOCS;
   const [activeTab, setActiveTab] = useState<HubTab>('notices');
   const [noticeTag, setNoticeTag] = useState<'All' | SchoolNotice['tag']>('All');
   const [noticeQuery, setNoticeQuery] = useState('');
@@ -529,9 +323,9 @@ export function PortalHubSection({ liveNotices }: PortalHubSectionProps = {}) {
   }, [activeNotices, noticeTag, noticeQuery]);
 
   const filteredDocs = useMemo(() => {
-    if (docCategory === 'All') return REAL_DOWNLOAD_DOCS;
-    return REAL_DOWNLOAD_DOCS.filter((d) => d.category === docCategory);
-  }, [docCategory]);
+    if (docCategory === 'All') return activeDownloads;
+    return activeDownloads.filter((d) => d.category === docCategory);
+  }, [activeDownloads, docCategory]);
 
   const activeNotice = useMemo(
     () => (activeNoticeId ? activeNotices.find((n) => n.id === activeNoticeId) ?? null : null),
@@ -585,7 +379,19 @@ export function PortalHubSection({ liveNotices }: PortalHubSectionProps = {}) {
   }, [previewDoc, closingDoc]);
 
   const handleDownloadDoc = useCallback((doc: RealDownloadDoc) => {
-    generatePsmPdf(doc);
+    if (doc.pdfUrl && (doc.pdfUrl.startsWith('/uploads/docs/') || /^https?:\/\//i.test(doc.pdfUrl))) {
+      const link = document.createElement('a');
+      link.href = doc.pdfUrl.startsWith('/uploads/docs/')
+        ? `${doc.pdfUrl}?download=1`
+        : doc.pdfUrl;
+      link.download = doc.fileName || 'PSM-Document.pdf';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } else {
+      generatePsmPdf(doc);
+    }
     setDownloadedId(doc.id);
     window.setTimeout(() => {
       setDownloadedId((prev) => (prev === doc.id ? null : prev));
@@ -693,7 +499,7 @@ export function PortalHubSection({ liveNotices }: PortalHubSectionProps = {}) {
             {(
               [
                 { id: 'notices', label: 'Notices', count: activeNotices.length },
-                { id: 'downloads', label: 'Downloads', count: REAL_DOWNLOAD_DOCS.length },
+                { id: 'downloads', label: 'Downloads', count: activeDownloads.length },
                 { id: 'results', label: 'Results', count: PSM_RESULTS_PORTALS.length },
               ] as const
             ).map((tab) => {
@@ -933,6 +739,9 @@ export function PortalHubSection({ liveNotices }: PortalHubSectionProps = {}) {
                         </span>
                         <span className="font-body text-xs text-on-surface-variant truncate">
                           {doc.tinyMeta}
+                          {doc.pdfUrl && doc.pdfSizeBytes
+                            ? ` · ${Math.max(1, Math.round(doc.pdfSizeBytes / 1024))} KB`
+                            : ''}
                         </span>
                       </span>
                     </button>
@@ -1216,11 +1025,11 @@ export function PortalHubSection({ liveNotices }: PortalHubSectionProps = {}) {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className={`w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-[24px] bg-surface-container border border-outline shadow-2xl flex flex-col ${
+              className={`w-full max-w-2xl max-h-[88vh] overflow-hidden rounded-[24px] bg-surface-container border border-outline shadow-2xl flex flex-col ${
                 closingDoc ? 'adm-card-close' : 'adm-card-open'
               }`}
             >
-              <div className="p-5 sm:p-7 pb-4 border-b border-outline flex items-start justify-between gap-3">
+              <div className="p-5 sm:px-7 sm:py-5 border-b border-outline flex items-start justify-between gap-3 shrink-0 bg-surface-container">
                 <div>
                   <div className="flex flex-wrap items-center gap-x-2 text-xs text-on-surface-variant">
                     <span className="font-bold text-rose-700">A4 PDF</span>
@@ -1246,12 +1055,47 @@ export function PortalHubSection({ liveNotices }: PortalHubSectionProps = {}) {
                 </button>
               </div>
 
-              <div className="p-5 sm:p-7 flex flex-col gap-5">
+              <div className="flex-1 overflow-y-auto p-5 sm:p-6 flex flex-col gap-5">
+                {previewDoc.pdfUrl &&
+                  (previewDoc.pdfUrl.startsWith('/uploads/docs/') ||
+                    /^https?:\/\//i.test(previewDoc.pdfUrl)) && (
+                    <div className="rounded-xl border border-outline bg-surface overflow-hidden flex flex-col">
+                      <div className="px-4 py-2.5 bg-surface-container border-b border-outline flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <FileText className="w-4 h-4 text-rose-700 shrink-0" />
+                          <span className="font-label text-xs font-semibold text-on-surface truncate">
+                            Official PDF Document
+                            {previewDoc.pdfSizeBytes
+                              ? ` · ${Math.max(1, Math.round(previewDoc.pdfSizeBytes / 1024))} KB`
+                              : ''}
+                          </span>
+                        </div>
+                        <a
+                          href={previewDoc.pdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-label text-xs font-semibold text-primary hover:underline whitespace-nowrap"
+                        >
+                          <span>Open in new tab</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                      <div className="w-full h-[340px] bg-surface-container">
+                        <iframe
+                          src={previewDoc.pdfUrl}
+                          title={previewDoc.title}
+                          className="w-full h-full border-0"
+                        />
+                      </div>
+                    </div>
+                  )}
                 {previewDoc.sections.map((sec, idx) => (
                   <div
                     key={sec.heading}
                     className={
-                      idx > 0 ? 'pt-4 border-t border-outline/75 flex flex-col gap-2' : 'flex flex-col gap-2'
+                      idx > 0 || previewDoc.pdfUrl
+                        ? 'pt-4 border-t border-outline/75 flex flex-col gap-2'
+                        : 'flex flex-col gap-2'
                     }
                   >
                     <h3 className="font-display text-sm font-bold text-primary">
@@ -1275,15 +1119,29 @@ export function PortalHubSection({ liveNotices }: PortalHubSectionProps = {}) {
                 </p>
               </div>
 
-              <div className="p-4 sm:px-7 bg-surface border-t border-outline flex flex-wrap items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => handlePrintDoc(previewDoc)}
-                  className="ios-tap inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container border border-outline font-label text-xs font-semibold text-primary hover:border-primary cursor-pointer whitespace-nowrap"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print</span>
-                </button>
+              <div className="p-4 sm:px-7 bg-surface border-t border-outline flex flex-wrap items-center justify-between gap-2 shrink-0">
+                {previewDoc.pdfUrl &&
+                (previewDoc.pdfUrl.startsWith('/uploads/docs/') ||
+                  /^https?:\/\//i.test(previewDoc.pdfUrl)) ? (
+                  <a
+                    href={previewDoc.pdfUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ios-tap inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container border border-outline font-label text-xs font-semibold text-primary hover:border-primary cursor-pointer whitespace-nowrap"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Open PDF</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handlePrintDoc(previewDoc)}
+                    className="ios-tap inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container border border-outline font-label text-xs font-semibold text-primary hover:border-primary cursor-pointer whitespace-nowrap"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Print</span>
+                  </button>
+                )}
                 <div className="flex items-center gap-2">
                   <button
                     type="button"

@@ -1,40 +1,41 @@
 import { useEffect, useRef } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { PSM_IMAGES } from '../data/psmData';
+import { DEFAULT_HERO_SECTION } from '../data/psmSectionDefaults';
+import type { HeroSectionOverride } from '../utils/adminAuthHelpers';
 import { ResilientImage } from './ResilientImage';
 
 interface HeroSectionProps {
   onExplorePsm: () => void;
   onOpenAdmissions: () => void;
   onOpenLightbox: (src: string, caption: string) => void;
+  liveHero?: HeroSectionOverride | null;
 }
 
-const COL1_PHOTOS = [
-  { src: PSM_IMAGES.maingate, alt: 'Main Gate — Mir Sher Muhammad Khan Talpur Public School Mirpurkhas' },
-  { src: PSM_IMAGES.incubation, alt: 'PSM STEAM & Incubation Lab' },
-  { src: PSM_IMAGES.academic1, alt: 'Academic Block — PSM Mirpurkhas' },
-  { src: PSM_IMAGES.visit, alt: 'STEAM Education Visit — PSM Mirpurkhas' },
-  { src: PSM_IMAGES.huawei, alt: 'Huawei ICT Competition — PSM Students' },
-];
-
-const COL2_PHOTOS = [
-  { src: PSM_IMAGES.huawei, alt: 'PSM Huawei ICT Competition Participants' },
-  { src: PSM_IMAGES.academic2, alt: 'Academic Block — PSM Campus' },
-  { src: PSM_IMAGES.incubation, alt: 'PSM Incubation Program & STEAM' },
-  { src: PSM_IMAGES.admissions, alt: 'PSM Admissions & Campus Life' },
-  { src: PSM_IMAGES.maingate, alt: 'PSM Main Entrance' },
-];
-
-const COL3_PHOTOS = [
-  { src: PSM_IMAGES.huawei, alt: 'PSM Huawei ICT Competition Students' },
-  { src: PSM_IMAGES.visit, alt: 'PSM STEAM Exhibition & Leadership Visit' },
-  { src: PSM_IMAGES.academic2, alt: 'PSM Academic Block Exterior' },
-  { src: PSM_IMAGES.incubation, alt: 'PSM Collaborative Incubation Lab' },
-  { src: PSM_IMAGES.maingate, alt: 'Mir Sher Muhammad Khan Talpur Public School Gate' },
-];
-
-export function HeroSection({ onExplorePsm, onOpenAdmissions, onOpenLightbox }: HeroSectionProps) {
+export function HeroSection({
+  onExplorePsm,
+  onOpenAdmissions,
+  onOpenLightbox,
+  liveHero,
+}: HeroSectionProps) {
   const mosaicRef = useRef<HTMLDivElement>(null);
+
+  const kicker = liveHero?.kicker?.trim() || DEFAULT_HERO_SECTION.kicker;
+  const headline = liveHero?.headline?.trim() || DEFAULT_HERO_SECTION.headline;
+  const subtitle = liveHero?.subtitle?.trim() || DEFAULT_HERO_SECTION.subtitle;
+  const primaryCta = liveHero?.primaryCta?.trim() || DEFAULT_HERO_SECTION.primaryCta;
+  const secondaryCta = liveHero?.secondaryCta?.trim() || DEFAULT_HERO_SECTION.secondaryCta;
+  const col1 =
+    liveHero?.col1Photos && liveHero.col1Photos.length > 0
+      ? liveHero.col1Photos
+      : DEFAULT_HERO_SECTION.col1Photos;
+  const col2 =
+    liveHero?.col2Photos && liveHero.col2Photos.length > 0
+      ? liveHero.col2Photos
+      : DEFAULT_HERO_SECTION.col2Photos;
+  const col3 =
+    liveHero?.col3Photos && liveHero.col3Photos.length > 0
+      ? liveHero.col3Photos
+      : DEFAULT_HERO_SECTION.col3Photos;
 
   useEffect(() => {
     const container = mosaicRef.current;
@@ -81,7 +82,7 @@ export function HeroSection({ onExplorePsm, onOpenAdmissions, onOpenLightbox }: 
     return () => {
       cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [col1.length, col2.length, col3.length]);
 
   return (
     <main id="view-home" className="flex-1 flex items-center px-4 md:px-8 py-6 lg:py-8">
@@ -89,16 +90,15 @@ export function HeroSection({ onExplorePsm, onOpenAdmissions, onOpenLightbox }: 
         {/* Left-Hand Column: Main PSM Homepage Hero */}
         <section aria-label="Main PSM Homepage Hero" className="lg:col-span-6 flex flex-col items-start gap-6 hero-entrance">
           <span className="font-label text-label-sm uppercase text-on-surface-variant">
-            AN INSTITUTION OF EXCELLENCE SINCE 1980
+            {kicker}
           </span>
 
           <h1 className="font-display text-display-xl-mobile md:text-[42px] xl:text-[52px] font-black leading-[1.02] tracking-[-1.2px] uppercase text-on-surface text-balance">
-            BUILDING KNOWLEDGE SHAPING TOMORROW
+            {headline}
           </h1>
 
           <p className="font-body text-body-lg text-on-surface-variant max-w-prose text-pretty">
-            Mir Sher Muhammad Khan Talpur Public School, Mirpurkhas — advancing education, character
-            development and innovation for future generations.
+            {subtitle}
           </p>
 
           {/* Hero CTA Actions */}
@@ -108,7 +108,7 @@ export function HeroSection({ onExplorePsm, onOpenAdmissions, onOpenLightbox }: 
               onClick={onExplorePsm}
               className="psm-cta-shine inline-flex items-center gap-2 bg-primary text-on-primary rounded-full pl-6 pr-2 py-2 font-label text-label-lg transition-transform duration-200 hover:scale-[1.025] active:scale-[0.98] whitespace-nowrap cursor-pointer shadow-[0_12px_28px_-10px_rgba(15,41,74,0.35)]"
             >
-              <span>Explore PSM</span>
+              <span>{primaryCta}</span>
               <span
                 className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-accent text-on-accent"
                 aria-hidden="true"
@@ -122,7 +122,7 @@ export function HeroSection({ onExplorePsm, onOpenAdmissions, onOpenLightbox }: 
               onClick={onOpenAdmissions}
               className="psm-cta-shine inline-flex items-center gap-2 bg-accent text-on-accent rounded-full pl-6 pr-2 py-2 font-label text-label-lg transition-transform duration-200 hover:scale-[1.025] active:scale-[0.98] whitespace-nowrap cursor-pointer shadow-[0_12px_28px_-10px_rgba(14,124,71,0.38)]"
             >
-              <span>Admissions</span>
+              <span>{secondaryCta}</span>
               <span
                 className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary"
                 aria-hidden="true"
@@ -142,7 +142,7 @@ export function HeroSection({ onExplorePsm, onOpenAdmissions, onOpenLightbox }: 
             {/* Column 1: Scroll Downward */}
             <div className="overflow-hidden h-full">
               <div className="mosaic-track-down flex flex-col gap-2 md:gap-4 pb-2 md:pb-4">
-                {[...COL1_PHOTOS, ...COL1_PHOTOS].map((photo, idx) => (
+                {[...col1, ...col1].map((photo, idx) => (
                   <button
                     key={`c1-${idx}`}
                     type="button"
@@ -159,7 +159,7 @@ export function HeroSection({ onExplorePsm, onOpenAdmissions, onOpenLightbox }: 
             {/* Column 2: Scroll Upward (Staggered) */}
             <div className="overflow-hidden h-full pt-6">
               <div className="mosaic-track-up flex flex-col gap-2 md:gap-4 pb-2 md:pb-4">
-                {[...COL2_PHOTOS, ...COL2_PHOTOS].map((photo, idx) => (
+                {[...col2, ...col2].map((photo, idx) => (
                   <button
                     key={`c2-${idx}`}
                     type="button"
@@ -176,7 +176,7 @@ export function HeroSection({ onExplorePsm, onOpenAdmissions, onOpenLightbox }: 
             {/* Column 3: Scroll Downward */}
             <div className="overflow-hidden h-full">
               <div className="mosaic-track-down flex flex-col gap-2 md:gap-4 pb-2 md:pb-4">
-                {[...COL3_PHOTOS, ...COL3_PHOTOS].map((photo, idx) => (
+                {[...col3, ...col3].map((photo, idx) => (
                   <button
                     key={`c3-${idx}`}
                     type="button"

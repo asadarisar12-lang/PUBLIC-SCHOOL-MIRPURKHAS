@@ -176,10 +176,10 @@ const CORE_PAGE_ITEMS: SearchIndexItem[] = [
   {
     id: 'page-heritage',
     title: 'Heritage & Records',
-    subtitle: "Chairman's message, former principals, achievers, donors, staff & highlights",
+    subtitle: "Chairman's message, former principals, donors, staff & campus highlights",
     category: 'page',
     keywords:
-      'chairman faisal ahmed uqaili former principals 1980 archive high achievers danish kumar syed abdullah jhaman das akueb bise donors benefactors land agricultural cash sef management team smt administrative staff smart classrooms parkarian carnival',
+      'chairman faisal ahmed uqaili former principals 1980 archive donors benefactors land agricultural cash sef management team smt administrative staff smart classrooms parkarian carnival',
     target: { kind: 'section', sectionId: 'heritage-section' },
     featured: true,
   },

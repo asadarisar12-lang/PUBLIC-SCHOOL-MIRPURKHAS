@@ -17,11 +17,12 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import {
-  PSM_FACILITIES,
   PSM_HOSTELS,
   PSM_LAB_DIRECTORY,
   PSM_PARENT_APP_URL,
 } from '../data/psmData';
+import { DEFAULT_FACILITIES_SECTION } from '../data/psmSectionDefaults';
+import type { FacilitiesSectionOverride } from '../utils/adminAuthHelpers';
 import { CampusGuidelinesSection } from './CampusGuidelinesSection';
 import { ResilientImage } from './ResilientImage';
 import { AnimatedStat, ScrollReveal } from './ScrollReveal';
@@ -29,6 +30,7 @@ import { AnimatedStat, ScrollReveal } from './ScrollReveal';
 interface FacilitiesSectionProps {
   onOpenLightbox: (src: string, caption: string) => void;
   onOpenAdmissions: () => void;
+  liveFacilities?: FacilitiesSectionOverride | null;
 }
 
 const FACILITY_ICONS: Record<string, LucideIcon> = {
@@ -53,7 +55,19 @@ const QUICK_JUMPS = [
   { id: 'facilities-rules', label: 'Rules' },
 ];
 
-export function FacilitiesSection({ onOpenLightbox, onOpenAdmissions }: FacilitiesSectionProps) {
+export function FacilitiesSection({
+  onOpenLightbox,
+  onOpenAdmissions,
+  liveFacilities,
+}: FacilitiesSectionProps) {
+  const kicker = liveFacilities?.kicker?.trim() || DEFAULT_FACILITIES_SECTION.kicker;
+  const heading = liveFacilities?.heading?.trim() || DEFAULT_FACILITIES_SECTION.heading;
+  const subtitle = liveFacilities?.subtitle?.trim() || DEFAULT_FACILITIES_SECTION.subtitle;
+  const cards =
+    liveFacilities?.cards && liveFacilities.cards.length > 0
+      ? liveFacilities.cards
+      : DEFAULT_FACILITIES_SECTION.cards;
+
   const scrollToBlock = (id: string) => {
     const el = document.getElementById(id);
     if (el) {
@@ -85,13 +99,13 @@ export function FacilitiesSection({ onOpenLightbox, onOpenAdmissions }: Faciliti
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="flex flex-col gap-2 max-w-xl">
               <span className="font-label text-[11px] uppercase tracking-[1.1px] text-emerald-300 font-semibold">
-                Jhuluri Road · Mirpurkhas
+                {kicker}
               </span>
               <h1 className="font-display text-3xl sm:text-[40px] font-black leading-[1.05] tracking-[-0.6px] uppercase">
-                Campus Facilities
+                {heading}
               </h1>
               <p className="font-body text-sm sm:text-[15px] text-white/80 leading-relaxed">
-                Hostels, science &amp; IT labs, library, sports hall &amp; 24/7 care.
+                {subtitle}
               </p>
             </div>
 
@@ -151,7 +165,7 @@ export function FacilitiesSection({ onOpenLightbox, onOpenAdmissions }: Faciliti
           id="facilities-grid"
           className="scroll-mt-24 grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6"
         >
-          {PSM_FACILITIES.map((facility, idx) => {
+          {cards.map((facility, idx) => {
             const Icon = FACILITY_ICONS[facility.id] || Building2;
             return (
               <ScrollReveal key={facility.id} delayMs={idx * 75} variant="up">

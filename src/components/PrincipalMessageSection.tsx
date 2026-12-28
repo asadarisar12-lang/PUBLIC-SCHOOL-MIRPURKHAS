@@ -16,15 +16,28 @@ import {
   PSM_LEADERSHIP_DIRECTORY,
   PSM_SCHOOL_INFO,
 } from '../data/psmData';
+import type { PrincipalSectionOverride } from '../utils/adminAuthHelpers';
 import { ResilientImage } from './ResilientImage';
 import { ScrollReveal } from './ScrollReveal';
 
 interface PrincipalMessageSectionProps {
   onOpenTeamModal: (tab: 'leadership' | 'faculty' | 'contact') => void;
+  livePrincipal?: PrincipalSectionOverride | null;
 }
 
-export function PrincipalMessageSection({ onOpenTeamModal }: PrincipalMessageSectionProps) {
-  const principal = PSM_LEADERSHIP_DIRECTORY[0];
+export function PrincipalMessageSection({
+  onOpenTeamModal,
+  livePrincipal,
+}: PrincipalMessageSectionProps) {
+  const defaultPrincipal = PSM_LEADERSHIP_DIRECTORY[0];
+  const principal = {
+    role: livePrincipal?.role?.trim() || defaultPrincipal.role,
+    name: livePrincipal?.name?.trim() || defaultPrincipal.name,
+    focus: livePrincipal?.academicFocus?.trim() || defaultPrincipal.focus,
+    phone: livePrincipal?.phone?.trim() || defaultPrincipal.phone,
+    email: livePrincipal?.email?.trim() || PSM_SCHOOL_INFO.email,
+    photo: livePrincipal?.photo?.trim() || PSM_CAMPUS_PHOTOS.principal,
+  };
   const otherOfficials = PSM_LEADERSHIP_DIRECTORY.slice(1);
 
   return (
@@ -98,7 +111,7 @@ export function PrincipalMessageSection({ onOpenTeamModal }: PrincipalMessageSec
                   />
                   <div className="relative w-[72px] h-[72px] rounded-full bg-primary border-2 border-white/30 overflow-hidden">
                     <ResilientImage
-                      src={PSM_CAMPUS_PHOTOS.principal}
+                      src={principal.photo}
                       alt={principal.name}
                       className="w-full h-full object-cover object-[center_18%]"
                     />
@@ -141,7 +154,7 @@ export function PrincipalMessageSection({ onOpenTeamModal }: PrincipalMessageSec
                     <span>{principal.phone}</span>
                   </a>
                   <a
-                    href={`mailto:${PSM_SCHOOL_INFO.email}`}
+                    href={`mailto:${principal.email}`}
                     className="ios-tap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/12 border border-white/20 text-white font-label text-xs font-semibold hover:bg-white/20"
                   >
                     <Mail className="w-3.5 h-3.5" />

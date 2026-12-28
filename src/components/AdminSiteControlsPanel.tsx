@@ -123,7 +123,7 @@ export function AdminSiteControlsPanel({
               <option value="resources">Downloads &amp; Notices</option>
               <option value="admissions">Open Admissions Popup</option>
               <option value="faculty">Faculty Directory</option>
-              <option value="heritage">Heritage &amp; High Achievers</option>
+              <option value="heritage">Heritage &amp; Records</option>
               <option value="community">Fees, Careers &amp; Alumni</option>
             </select>
           </label>

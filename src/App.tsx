@@ -365,17 +365,19 @@ export default function App() {
     <div className="min-h-screen flex flex-col overflow-x-clip bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
       <IntroOverlay visible={introVisible} />
 
-      <Header
-        activeSection={ROUTE_TO_NAV_ID[activePage]}
-        scrollProgress={scrollProgress}
-        isAdminAuthenticated={Boolean(adminToken && adminUser)}
-        onBrandClick={handleBrandClick}
-        onNavigateSection={handleNavigateSection}
-        onOpenAdmissions={() => setAdmissionsOpen(true)}
-        onOpenSearch={() => setSearchOpen(true)}
-        onOpenLogin={() => setLoginOpen(true)}
-        onOpenTeamModal={(tab) => setTeamTab(tab)}
-      />
+      {!(activePage === 'admin' && Boolean(adminToken && adminUser)) && (
+        <Header
+          activeSection={ROUTE_TO_NAV_ID[activePage]}
+          scrollProgress={scrollProgress}
+          isAdminAuthenticated={Boolean(adminToken && adminUser)}
+          onBrandClick={handleBrandClick}
+          onNavigateSection={handleNavigateSection}
+          onOpenAdmissions={() => setAdmissionsOpen(true)}
+          onOpenSearch={() => setSearchOpen(true)}
+          onOpenLogin={() => setLoginOpen(true)}
+          onOpenTeamModal={(tab) => setTeamTab(tab)}
+        />
+      )}
 
       {activePage !== 'admin' &&
         publicCms?.siteControls?.bannerEnabled &&
@@ -410,28 +412,39 @@ export default function App() {
               onExplorePsm={() => navigateToPage('about')}
               onOpenAdmissions={() => setAdmissionsOpen(true)}
               onOpenLightbox={handleOpenLightbox}
+              liveHero={publicCms?.sectionsOverride?.hero ?? null}
             />
-            <CampusStatsStrip />
+            <CampusStatsStrip liveStats={publicCms?.sectionsOverride?.stats ?? null} />
             <HomePrincipalSection
               onOpenLightbox={handleOpenLightbox}
               onOpenAbout={() => navigateToPage('about')}
               siteControls={publicCms?.siteControls ?? null}
+              livePrincipal={publicCms?.sectionsOverride?.principal ?? null}
             />
-            <HomeExploreHub onNavigateSection={handleNavigateSection} />
+            <HomeExploreHub
+              onNavigateSection={handleNavigateSection}
+              liveExplore={publicCms?.sectionsOverride?.explore ?? null}
+            />
           </>
         )}
 
         {activePage === 'about' && (
           <>
-            <AboutSection onOpenLightbox={handleOpenLightbox} />
-            <PrincipalMessageSection onOpenTeamModal={(tab) => setTeamTab(tab)} />
+            <AboutSection
+              onOpenLightbox={handleOpenLightbox}
+              liveAbout={publicCms?.sectionsOverride?.about ?? null}
+            />
+            <PrincipalMessageSection
+              onOpenTeamModal={(tab) => setTeamTab(tab)}
+              livePrincipal={publicCms?.sectionsOverride?.principal ?? null}
+            />
           </>
         )}
 
         {activePage === 'heritage' && (
           <HeritageSection
+            liveHeritage={publicCms?.heritageOverride ?? null}
             onOpenLightbox={handleOpenLightbox}
-            customAchievers={publicCms?.customAchievers ?? []}
           />
         )}
 
@@ -464,6 +477,7 @@ export default function App() {
           <FacilitiesSection
             onOpenLightbox={handleOpenLightbox}
             onOpenAdmissions={() => setAdmissionsOpen(true)}
+            liveFacilities={publicCms?.sectionsOverride?.facilities ?? null}
           />
         )}
 
@@ -483,11 +497,15 @@ export default function App() {
             onExploreSchool={() => navigateToPage('about')}
             onOpenAdmissions={() => setAdmissionsOpen(true)}
             onOpenGalleryLightbox={handleOpenGalleryLightbox}
+            liveGallery={publicCms?.sectionsOverride?.gallery ?? null}
           />
         )}
 
         {activePage === 'resources' && (
-          <PortalHubSection liveNotices={publicCms?.noticesOverride ?? null} />
+          <PortalHubSection
+            liveNotices={publicCms?.noticesOverride ?? null}
+            liveDownloads={publicCms?.downloadsOverride ?? null}
+          />
         )}
 
         {activePage === 'community' && (

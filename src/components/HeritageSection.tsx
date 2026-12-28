@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   Building2,
   ChevronDown,
@@ -8,19 +8,13 @@ import {
   Landmark,
   MonitorPlay,
   Quote,
-  Search,
   Sparkles,
-  Trophy,
   Users,
-  X,
 } from 'lucide-react';
 import { PSM_CAMPUS_PHOTOS } from '../data/psmData';
 import {
   ADMIN_STAFF_GROUPS,
   AGRI_LAND_DONORS,
-  AKUEB_ACHIEVERS_2026,
-  BISE_ACHIEVERS_ARCHIVE,
-  BOARD_POSITION_HOLDERS,
   CASH_DONORS,
   CHAIRMAN_MESSAGE,
   FORMER_PRINCIPALS,
@@ -28,65 +22,70 @@ import {
   SCHOOL_MANAGEMENT_TEAM,
   SPECIAL_DONORS,
 } from '../data/psmHeritageData';
+import type { HeritageOverrideConfig } from '../utils/adminAuthHelpers';
 import { CampusDirectionsCard } from './CampusDirectionsCard';
 import { ResilientImage } from './ResilientImage';
 import { AnimatedStat, ScrollReveal } from './ScrollReveal';
 
 export type HeritageTabKey =
   | 'leadership'
-  | 'achievers'
   | 'donors'
   | 'staff'
   | 'highlights';
 
-import type { SanitizedAchieverInput } from '../utils/adminAuthHelpers';
-
 interface HeritageSectionProps {
   initialTab?: HeritageTabKey;
+  liveHeritage?: HeritageOverrideConfig | null;
   onOpenLightbox: (src: string, caption: string) => void;
-  customAchievers?: SanitizedAchieverInput[];
 }
 
 const HERITAGE_TABS: { key: HeritageTabKey; label: string; icon: typeof History }[] = [
   { key: 'leadership', label: 'Chairman & Principals', icon: History },
-  { key: 'achievers', label: 'High Achievers', icon: Trophy },
   { key: 'donors', label: 'Donors & Benefactors', icon: HeartHandshake },
   { key: 'staff', label: 'Management & Staff', icon: Users },
   { key: 'highlights', label: 'Smart Campus & Carnival', icon: MonitorPlay },
 ];
 
 type DonorSubTab = 'school-land' | 'agri-land' | 'cash' | 'special';
-type AchieverBoardTab = 'akueb' | 'bise';
 
 export function HeritageSection({
   initialTab = 'leadership',
+  liveHeritage,
   onOpenLightbox,
-  customAchievers = [],
 }: HeritageSectionProps) {
   const [activeTab, setActiveTab] = useState<HeritageTabKey>(initialTab);
   const [chairmanExpanded, setChairmanExpanded] = useState(false);
-  const [achieverBoard, setAchieverBoard] = useState<AchieverBoardTab>('akueb');
-  const [achieverQuery, setAchieverQuery] = useState('');
   const [donorTab, setDonorTab] = useState<DonorSubTab>('school-land');
 
-  const filteredAchievers = useMemo(() => {
-    const baseSource = achieverBoard === 'akueb' ? AKUEB_ACHIEVERS_2026 : BISE_ACHIEVERS_ARCHIVE;
-    const customForBoard = customAchievers.filter((c) =>
-      achieverBoard === 'akueb' ? c.board === 'AKU-EB' : c.board === 'BISE'
-    );
-    const source = [...customForBoard, ...baseSource];
-    const q = achieverQuery.trim().toLowerCase();
-    if (!q) return source;
-    return source.filter((item) =>
-      `${item.name} ${item.fatherName} ${item.year} ${item.grade} ${item.level} ${item.position ?? ''}`
-        .toLowerCase()
-        .includes(q)
-    );
-  }, [achieverBoard, achieverQuery, customAchievers]);
+  const chairman = liveHeritage?.chairman?.name ? liveHeritage.chairman : CHAIRMAN_MESSAGE;
+  const principals =
+    liveHeritage?.principals && liveHeritage.principals.length > 0
+      ? liveHeritage.principals
+      : FORMER_PRINCIPALS;
+  const schoolLandDonors =
+    liveHeritage?.schoolLandDonors && liveHeritage.schoolLandDonors.length > 0
+      ? liveHeritage.schoolLandDonors
+      : SCHOOL_LAND_DONORS;
+  const agriLandDonors =
+    liveHeritage?.agriLandDonors && liveHeritage.agriLandDonors.length > 0
+      ? liveHeritage.agriLandDonors
+      : AGRI_LAND_DONORS;
+  const cashDonors =
+    liveHeritage?.cashDonors && liveHeritage.cashDonors.length > 0
+      ? liveHeritage.cashDonors
+      : CASH_DONORS;
+  const specialDonors =
+    liveHeritage?.specialDonors && liveHeritage.specialDonors.length > 0
+      ? liveHeritage.specialDonors
+      : SPECIAL_DONORS;
+  const smtMembers =
+    liveHeritage?.managementTeam && liveHeritage.managementTeam.length > 0
+      ? liveHeritage.managementTeam
+      : SCHOOL_MANAGEMENT_TEAM;
 
-  const executiveTeam = SCHOOL_MANAGEMENT_TEAM.filter((m) => m.tier === 'executive');
-  const hodTeam = SCHOOL_MANAGEMENT_TEAM.filter((m) => m.tier === 'hod');
-  const sectionTeam = SCHOOL_MANAGEMENT_TEAM.filter((m) => m.tier === 'section');
+  const executiveTeam = smtMembers.filter((m) => m.tier === 'executive');
+  const hodTeam = smtMembers.filter((m) => m.tier === 'hod');
+  const sectionTeam = smtMembers.filter((m) => m.tier === 'section');
 
   return (
     <div id="heritage-section" className="w-full bg-surface">
@@ -113,8 +112,7 @@ export function HeritageSection({
             </h1>
             <p className="font-body text-body-lg text-on-surface-variant max-w-2xl leading-relaxed">
               Verified records from Public School Mirpurkhas — Chairman&apos;s Message, former
-              principals, board position holders, donors, management team, administrative staff,
-              and campus milestones.
+              principals, donors, management team, administrative staff, and campus milestones.
             </p>
           </div>
 
@@ -169,12 +167,12 @@ export function HeritageSection({
                     </span>
                   </div>
                   <h2 className="font-display text-2xl sm:text-[32px] font-black uppercase leading-tight">
-                    {CHAIRMAN_MESSAGE.name}
+                    {chairman.name}
                   </h2>
                   <p className="font-body text-sm text-white/80">
-                    {CHAIRMAN_MESSAGE.role}
+                    {chairman.role}
                     <br />
-                    {CHAIRMAN_MESSAGE.office}
+                    {chairman.office}
                   </p>
                 </div>
 
@@ -182,11 +180,11 @@ export function HeritageSection({
                   <Quote className="w-5 h-5 text-[#86EFAC]" aria-hidden="true" />
                   {!chairmanExpanded ? (
                     <p className="font-body text-[15px] text-white/95 leading-relaxed">
-                      &ldquo;{CHAIRMAN_MESSAGE.excerpt}&rdquo;
+                      &ldquo;{chairman.excerpt}&rdquo;
                     </p>
                   ) : (
                     <div className="flex flex-col gap-3">
-                      {CHAIRMAN_MESSAGE.paragraphs.map((p, idx) => (
+                      {chairman.paragraphs.map((p, idx) => (
                         <p key={idx} className="font-body text-sm text-white/90 leading-relaxed">
                           {p}
                         </p>
@@ -222,7 +220,7 @@ export function HeritageSection({
                   </h2>
                 </div>
                 <span className="font-body text-xs text-on-surface-variant tabular-nums">
-                  {FORMER_PRINCIPALS.length} recorded tenures
+                  {principals.length} recorded tenures
                 </span>
               </div>
 
@@ -238,9 +236,9 @@ export function HeritageSection({
                     </tr>
                   </thead>
                   <tbody>
-                    {FORMER_PRINCIPALS.map((entry) => (
+                    {principals.map((entry, idx) => (
                       <tr
-                        key={`${entry.sr}-${entry.from}`}
+                        key={`${entry.sr}-${entry.from}-${idx}`}
                         className={`border-b border-outline/60 last:border-b-0 transition-colors ${
                           entry.current
                             ? 'bg-accent/[0.08] font-medium'
@@ -276,153 +274,6 @@ export function HeritageSection({
           </div>
         )}
 
-        {/* TAB 2: HIGH ACHIEVERS & BOARD POSITION HOLDERS */}
-        {activeTab === 'achievers' && (
-          <div className="xcub-spotlight-in flex flex-col gap-9">
-            {/* Top BISE Position Holders Highlight */}
-            <div className="flex flex-col gap-4">
-              <div>
-                <span className="font-label text-label-sm uppercase tracking-widest text-accent font-semibold">
-                  Top Board Distinctions
-                </span>
-                <h2 className="font-display text-2xl sm:text-[34px] font-black uppercase text-on-surface leading-tight mt-0.5">
-                  BISE Mirpurkhas Position Holders
-                </h2>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {BOARD_POSITION_HOLDERS.map((holder, idx) => (
-                  <ScrollReveal key={holder.name} delayMs={idx * 70} variant="up">
-                    <article
-                      className={`h-full rounded-[22px] p-6 border flex flex-col gap-2.5 ${
-                        idx === 0
-                          ? 'bg-primary text-white border-primary shadow-[0_18px_40px_-18px_rgba(15,41,74,0.45)]'
-                          : 'bg-surface-container border-outline'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span
-                          className={`font-label text-[10.5px] uppercase tracking-wider font-bold ${
-                            idx === 0 ? 'text-[#86EFAC]' : 'text-accent'
-                          }`}
-                        >
-                          {holder.position}
-                        </span>
-                        <Trophy
-                          className={`w-4 h-4 ${idx === 0 ? 'text-[#86EFAC]' : 'text-primary/60'}`}
-                        />
-                      </div>
-                      <h3
-                        className={`font-display text-2xl font-black uppercase ${
-                          idx === 0 ? 'text-white' : 'text-on-surface'
-                        }`}
-                      >
-                        {holder.name}
-                      </h3>
-                      <p
-                        className={`font-body text-xs ${
-                          idx === 0 ? 'text-white/80' : 'text-on-surface-variant'
-                        }`}
-                      >
-                        S/O {holder.fatherName} · {holder.year} · Grade {holder.grade}
-                      </p>
-                    </article>
-                  </ScrollReveal>
-                ))}
-              </div>
-            </div>
-
-            {/* Filterable Board Results Archive */}
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="inline-flex items-center gap-1 p-1 bg-surface-container border border-outline rounded-xl w-fit">
-                  <button
-                    type="button"
-                    onClick={() => setAchieverBoard('akueb')}
-                    className={`px-3.5 py-1.5 rounded-lg font-label text-xs font-semibold cursor-pointer transition-colors ${
-                      achieverBoard === 'akueb'
-                        ? 'bg-primary text-white'
-                        : 'text-on-surface-variant hover:text-primary'
-                    }`}
-                  >
-                    AKU-EB 2026
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAchieverBoard('bise')}
-                    className={`px-3.5 py-1.5 rounded-lg font-label text-xs font-semibold cursor-pointer transition-colors ${
-                      achieverBoard === 'bise'
-                        ? 'bg-primary text-white'
-                        : 'text-on-surface-variant hover:text-primary'
-                    }`}
-                  >
-                    BISE (1984–2026)
-                  </button>
-                </div>
-
-                <div className="relative w-full sm:w-72">
-                  <Search className="w-4 h-4 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={achieverQuery}
-                    onChange={(e) => setAchieverQuery(e.target.value)}
-                    placeholder="Search student, year, or grade..."
-                    aria-label="Search high achievers"
-                    className="w-full pl-9 pr-8 py-2 rounded-xl border border-outline bg-surface-container text-xs font-body text-on-surface focus:outline-none focus:border-primary"
-                  />
-                  {achieverQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setAchieverQuery('')}
-                      aria-label="Clear search"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="overflow-x-auto bg-surface-container border border-outline rounded-[22px]">
-                <table className="w-full min-w-[600px] text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-outline bg-surface text-[11px] font-label uppercase tracking-wider text-on-surface-variant">
-                      <th className="py-3 px-4 font-bold">Year</th>
-                      <th className="py-3 px-4 font-bold">Student Name</th>
-                      <th className="py-3 px-4 font-bold">Father&apos;s Name</th>
-                      <th className="py-3 px-4 font-bold">Level</th>
-                      <th className="py-3 px-4 font-bold">Grade / Distinction</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredAchievers.map((r, idx) => (
-                      <tr
-                        key={`${r.board}-${r.year}-${r.name}-${idx}`}
-                        className="border-b border-outline/60 last:border-b-0 hover:bg-surface/80"
-                      >
-                        <td className="py-2.5 px-4 font-label text-xs text-primary font-semibold tabular-nums">
-                          {r.year}
-                        </td>
-                        <td className="py-2.5 px-4 font-display text-sm font-bold text-on-surface">
-                          {r.name}
-                        </td>
-                        <td className="py-2.5 px-4 font-body text-xs text-on-surface-variant">
-                          {r.fatherName}
-                        </td>
-                        <td className="py-2.5 px-4 font-label text-xs text-on-surface-variant">
-                          {r.level}
-                        </td>
-                        <td className="py-2.5 px-4 font-label text-xs font-bold text-accent">
-                          {r.position ? `${r.grade} · ${r.position}` : r.grade}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* TAB 3: DONORS & BENEFACTORS */}
         {activeTab === 'donors' && (
@@ -495,9 +346,9 @@ export function HeritageSection({
                     </tr>
                   </thead>
                   <tbody>
-                    {(donorTab === 'school-land' ? SCHOOL_LAND_DONORS : AGRI_LAND_DONORS).map(
-                      (d) => (
-                        <tr key={d.name} className="border-b border-outline/60 last:border-b-0">
+                    {(donorTab === 'school-land' ? schoolLandDonors : agriLandDonors).map(
+                      (d, idx) => (
+                        <tr key={`${d.name}-${idx}`} className="border-b border-outline/60 last:border-b-0">
                           <td className="py-3 px-4 font-display text-sm font-bold text-on-surface">
                             {d.name}
                           </td>
@@ -535,7 +386,7 @@ export function HeritageSection({
                     </tr>
                   </thead>
                   <tbody>
-                    {(donorTab === 'cash' ? CASH_DONORS : SPECIAL_DONORS).map((d, idx) => (
+                    {(donorTab === 'cash' ? cashDonors : specialDonors).map((d, idx) => (
                       <tr
                         key={`${d.name}-${idx}`}
                         className="border-b border-outline/60 last:border-b-0"

@@ -239,7 +239,7 @@ export function Header({
     },
     {
       label: 'Heritage & Records',
-      desc: 'Chairman, Principals, Achievers & Donors',
+      desc: 'Chairman, Principals, SMT & Donors',
       icon: ShieldCheck,
       action: () => handleNav('heritage-section'),
     },

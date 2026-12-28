@@ -32,10 +32,11 @@ interface AdminAccessManagerProps {
 }
 
 const PERMISSION_LABELS: { key: Exclude<AdminPermission, 'access'>; label: string }[] = [
+  { key: 'sections', label: 'Sections & Media' },
+  { key: 'resources', label: 'Downloads & Subscribers' },
   { key: 'notices', label: 'Notices' },
   { key: 'admissions', label: 'Admissions' },
   { key: 'events', label: 'Events' },
-  { key: 'achievers', label: 'High Achievers' },
   { key: 'departments', label: 'Departments' },
   { key: 'faculty', label: 'Faculty' },
   { key: 'vacancies', label: 'Vacancies' },
@@ -203,9 +204,9 @@ export function AdminAccessManager({
             }}
             className="px-3 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
           >
-            <option value="principal">Principal / Executive (All Content Modules)</option>
-            <option value="academic_editor">Academic Coordinator (Notices, Events, Achievers, Depts, Faculty)</option>
-            <option value="admissions_officer">Admissions Desk (Notices, Admissions, Inquiries)</option>
+            <option value="principal">Principal / Executive (All Content &amp; Media Modules)</option>
+            <option value="academic_editor">Academic Coordinator (Sections, Notices, Events, Depts, Faculty)</option>
+            <option value="admissions_officer">Admissions Desk (Notices, Admissions, Downloads, Inquiries)</option>
             <option value="staff_editor">Staff &amp; HR Desk (Notices, Faculty, Vacancies, Inquiries)</option>
           </select>
         </label>

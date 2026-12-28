@@ -49,16 +49,22 @@ export function Footer({ onNavigateSection, onOpenAdmissions, onOpenTeamModal }:
     }
 
     setSubmitting(true);
-    setFeedback({ type: 'success', message: 'Connecting to PSM updates server...' });
+    setFeedback({ type: 'success', message: 'Subscribing to PSM updates...' });
+
+    const endpoint =
+      !config.nlEndpoint || config.nlEndpoint === '/api/newsletter/subscribe'
+        ? '/api/public/newsletter'
+        : config.nlEndpoint;
 
     try {
-      const res = await fetch(config.nlEndpoint, {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ email: trimmed, source: 'psm-footer' }),
       });
       if (!res.ok) {
-        throw new Error(`Server responded with status ${res.status}`);
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errData.error || `Server responded with status ${res.status}`);
       }
       setFeedback({
         type: 'success',
@@ -69,7 +75,7 @@ export function Footer({ onNavigateSection, onOpenAdmissions, onOpenTeamModal }:
       setFeedback({
         type: 'error',
         message:
-          "Subscription could not be completed because the updates service is currently unavailable. Please try again later or call +92 333 2684955.",
+          'Subscription could not be completed right now. Please try again shortly or call +92 333 2684955.',
       });
     } finally {
       setSubmitting(false);

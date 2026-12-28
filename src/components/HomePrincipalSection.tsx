@@ -10,8 +10,8 @@ import {
   Phone,
   Quote,
 } from 'lucide-react';
-import { PSM_PRINCIPAL_PROFILE } from '../data/psmData';
-import type { SiteControlsConfig } from '../utils/adminAuthHelpers';
+import { DEFAULT_PRINCIPAL_SECTION } from '../data/psmSectionDefaults';
+import type { PrincipalSectionOverride, SiteControlsConfig } from '../utils/adminAuthHelpers';
 import { ResilientImage } from './ResilientImage';
 import { ScrollReveal } from './ScrollReveal';
 
@@ -19,35 +19,64 @@ interface HomePrincipalSectionProps {
   onOpenLightbox: (src: string, caption: string) => void;
   onOpenAbout: () => void;
   siteControls?: SiteControlsConfig | null;
+  livePrincipal?: PrincipalSectionOverride | null;
 }
-
-const PRINCIPAL_HIGHLIGHTS = [
-  {
-    icon: GraduationCap,
-    label: 'Qualifications',
-    value: PSM_PRINCIPAL_PROFILE.qualifications,
-  },
-  {
-    icon: Award,
-    label: 'Leadership',
-    value: PSM_PRINCIPAL_PROFILE.previousRole,
-  },
-  {
-    icon: BookOpen,
-    label: 'Academic Focus',
-    value: PSM_PRINCIPAL_PROFILE.academicFocus,
-  },
-];
 
 export function HomePrincipalSection({
   onOpenLightbox,
   onOpenAbout,
   siteControls,
+  livePrincipal,
 }: HomePrincipalSectionProps) {
   const [expanded, setExpanded] = useState(false);
-  const activeQuote = siteControls?.principalQuote?.trim() || PSM_PRINCIPAL_PROFILE.quote;
-  const activePhone = siteControls?.principalPhone?.trim() || PSM_PRINCIPAL_PROFILE.phone;
-  const activeEmail = siteControls?.principalEmail?.trim() || PSM_PRINCIPAL_PROFILE.email;
+
+  const kicker = livePrincipal?.kicker?.trim() || DEFAULT_PRINCIPAL_SECTION.kicker;
+  const name = livePrincipal?.name?.trim() || DEFAULT_PRINCIPAL_SECTION.name;
+  const role = livePrincipal?.role?.trim() || DEFAULT_PRINCIPAL_SECTION.role;
+  const institution =
+    livePrincipal?.institution?.trim() || DEFAULT_PRINCIPAL_SECTION.institution;
+  const photo = livePrincipal?.photo?.trim() || DEFAULT_PRINCIPAL_SECTION.photo;
+  const qualifications =
+    livePrincipal?.qualifications?.trim() || DEFAULT_PRINCIPAL_SECTION.qualifications;
+  const previousRole =
+    livePrincipal?.previousRole?.trim() || DEFAULT_PRINCIPAL_SECTION.previousRole;
+  const academicFocus =
+    livePrincipal?.academicFocus?.trim() || DEFAULT_PRINCIPAL_SECTION.academicFocus;
+  const fullMessage =
+    livePrincipal?.fullMessage && livePrincipal.fullMessage.length > 0
+      ? livePrincipal.fullMessage
+      : DEFAULT_PRINCIPAL_SECTION.fullMessage;
+
+  const activeQuote =
+    livePrincipal?.quote?.trim() ||
+    siteControls?.principalQuote?.trim() ||
+    DEFAULT_PRINCIPAL_SECTION.quote;
+  const activePhone =
+    livePrincipal?.phone?.trim() ||
+    siteControls?.principalPhone?.trim() ||
+    DEFAULT_PRINCIPAL_SECTION.phone;
+  const activeEmail =
+    livePrincipal?.email?.trim() ||
+    siteControls?.principalEmail?.trim() ||
+    DEFAULT_PRINCIPAL_SECTION.email;
+
+  const principalHighlights = [
+    {
+      icon: GraduationCap,
+      label: 'Qualifications',
+      value: qualifications,
+    },
+    {
+      icon: Award,
+      label: 'Leadership',
+      value: previousRole,
+    },
+    {
+      icon: BookOpen,
+      label: 'Academic Focus',
+      value: academicFocus,
+    },
+  ];
 
   return (
     <section
@@ -77,27 +106,18 @@ export function HomePrincipalSection({
               <figure className="relative">
                 <button
                   type="button"
-                  onClick={() =>
-                    onOpenLightbox(
-                      PSM_PRINCIPAL_PROFILE.photo,
-                      `${PSM_PRINCIPAL_PROFILE.name} — ${PSM_PRINCIPAL_PROFILE.role}, PSM Mirpurkhas`
-                    )
-                  }
+                  onClick={() => onOpenLightbox(photo, `${name} — ${role}, PSM Mirpurkhas`)}
                   className="psm-img-zoom group relative block w-full aspect-[4/3] rounded-[24px] overflow-hidden bg-surface-variant border border-outline shadow-[0_22px_50px_-18px_rgba(15,41,74,0.24)] cursor-zoom-in"
                 >
                   <ResilientImage
-                    src={PSM_PRINCIPAL_PROFILE.photo}
-                    alt={`${PSM_PRINCIPAL_PROFILE.name}, Principal of Mir Sher Muhammad Khan Talpur Public School`}
+                    src={photo}
+                    alt={`${name}, ${role} of Mir Sher Muhammad Khan Talpur Public School`}
                     className="w-full h-full object-cover object-[center_18%]"
                   />
                 </button>
                 <figcaption className="mt-3 px-1 flex items-center justify-between gap-2 text-xs font-body text-on-surface-variant">
-                  <span className="font-semibold text-primary">
-                    {PSM_PRINCIPAL_PROFILE.name}
-                  </span>
-                  <span className="text-on-surface-variant/80">
-                    Principal&apos;s Office · PSM
-                  </span>
+                  <span className="font-semibold text-primary">{name}</span>
+                  <span className="text-on-surface-variant/80">Principal&apos;s Office · PSM</span>
                 </figcaption>
               </figure>
             </div>
@@ -109,16 +129,16 @@ export function HomePrincipalSection({
               <div className="flex items-center gap-2.5">
                 <span className="w-8 h-[2px] bg-[#0E7C47]" aria-hidden="true" />
                 <span className="font-label text-label-sm uppercase tracking-widest text-accent font-semibold">
-                  Office of the Principal
+                  {kicker}
                 </span>
               </div>
 
               <h2 className="font-display text-[30px] sm:text-[38px] xl:text-[42px] font-black leading-[1.03] tracking-[-0.7px] uppercase text-on-surface text-balance">
-                {PSM_PRINCIPAL_PROFILE.name}
+                {name}
               </h2>
 
               <p className="font-label text-xs sm:text-[13px] font-medium text-primary/85">
-                {PSM_PRINCIPAL_PROFILE.role} · {PSM_PRINCIPAL_PROFILE.institution}
+                {role} · {institution}
               </p>
             </ScrollReveal>
 
@@ -136,7 +156,7 @@ export function HomePrincipalSection({
                   </p>
                 ) : (
                   <div className="xcub-spotlight-in flex flex-col gap-3">
-                    {PSM_PRINCIPAL_PROFILE.fullMessage.map((para, idx) => (
+                    {fullMessage.map((para, idx) => (
                       <p
                         key={idx}
                         className="font-body text-[14px] text-on-surface-variant leading-relaxed"
@@ -165,7 +185,7 @@ export function HomePrincipalSection({
 
             {/* 3 Scannable Unboxed Key Facts */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-              {PRINCIPAL_HIGHLIGHTS.map((item, idx) => {
+              {principalHighlights.map((item, idx) => {
                 const Icon = item.icon;
                 return (
                   <ScrollReveal

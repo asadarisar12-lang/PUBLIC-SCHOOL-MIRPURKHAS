@@ -1,7 +1,18 @@
-import { PSM_CAMPUS_STATS } from '../data/psmData';
+import { DEFAULT_STATS_SECTION } from '../data/psmSectionDefaults';
+import type { StatsSectionOverride } from '../utils/adminAuthHelpers';
 import { AnimatedStat, ScrollReveal } from './ScrollReveal';
 
-export function CampusStatsStrip() {
+interface CampusStatsStripProps {
+  liveStats?: StatsSectionOverride | null;
+}
+
+export function CampusStatsStrip({ liveStats }: CampusStatsStripProps = {}) {
+  const kicker = liveStats?.kicker?.trim() || DEFAULT_STATS_SECTION.kicker;
+  const heading = liveStats?.heading?.trim() || DEFAULT_STATS_SECTION.heading;
+  const description = liveStats?.description?.trim() || DEFAULT_STATS_SECTION.description;
+  const items =
+    liveStats?.items && liveStats.items.length > 0 ? liveStats.items : DEFAULT_STATS_SECTION.items;
+
   return (
     <section
       aria-label="PSM Institutional Snapshot"
@@ -24,22 +35,21 @@ export function CampusStatsStrip() {
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-6 border-b border-white/15">
                 <div>
                   <span className="font-label text-[11px] uppercase tracking-[1.2px] text-white/70 font-semibold block">
-                    MIRPURKHAS DIVISION • EST. 1980
+                    {kicker}
                   </span>
                   <h2 className="font-display text-2xl sm:text-[28px] font-extrabold uppercase tracking-[-0.4px] mt-1">
-                    PSM at a Glance
+                    {heading}
                   </h2>
                 </div>
                 <p className="font-body text-xs sm:text-sm text-white/75 max-w-md sm:text-right">
-                  Named after Mir Sher Muhammad Khan Talpur (&ldquo;The Lion of Sindh&rdquo;) —
-                  serving day scholars and boarders across Sindh.
+                  {description}
                 </p>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-6 pt-7">
-                {PSM_CAMPUS_STATS.map((stat, idx) => (
+                {items.map((stat, idx) => (
                   <ScrollReveal
-                    key={stat.label}
+                    key={`${stat.label}-${idx}`}
                     delayMs={idx * 70}
                     className="flex flex-col items-start lg:items-center lg:text-center gap-1"
                   >

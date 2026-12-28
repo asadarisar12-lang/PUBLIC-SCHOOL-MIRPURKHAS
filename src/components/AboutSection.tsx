@@ -9,19 +9,34 @@ import {
   loadFromStorage,
   saveToStorage,
 } from '../data/psmData';
+import type { AboutSectionOverride } from '../utils/adminAuthHelpers';
 import { ResilientImage } from './ResilientImage';
 import { ScrollReveal } from './ScrollReveal';
 
 interface AboutSectionProps {
   onOpenLightbox: (src: string, caption: string) => void;
+  liveAbout?: AboutSectionOverride | null;
 }
 
 const ABOUT_STORAGE_KEY = 'psm_about_config';
 
-export function AboutSection({ onOpenLightbox }: AboutSectionProps) {
+export function AboutSection({ onOpenLightbox, liveAbout }: AboutSectionProps) {
   const [config, setConfig] = useState<AboutConfig>(() =>
     loadFromStorage(ABOUT_STORAGE_KEY, DEFAULT_ABOUT_CONFIG)
   );
+  const effectiveConfig: AboutConfig = liveAbout
+    ? {
+        kicker: liveAbout.kicker?.trim() || DEFAULT_ABOUT_CONFIG.kicker,
+        estBadge: liveAbout.estBadge?.trim() || DEFAULT_ABOUT_CONFIG.estBadge,
+        headline: liveAbout.headline?.trim() || DEFAULT_ABOUT_CONFIG.headline,
+        description: liveAbout.description?.trim() || DEFAULT_ABOUT_CONFIG.description,
+        vision: liveAbout.vision?.trim() || DEFAULT_ABOUT_CONFIG.vision,
+        mission: liveAbout.mission?.trim() || DEFAULT_ABOUT_CONFIG.mission,
+        photoMain: liveAbout.photoMain?.trim() || DEFAULT_ABOUT_CONFIG.photoMain,
+        photoSub1: liveAbout.photoSub1?.trim() || DEFAULT_ABOUT_CONFIG.photoSub1,
+        photoSub2: liveAbout.photoSub2?.trim() || DEFAULT_ABOUT_CONFIG.photoSub2,
+      }
+    : config;
   const [selectedMilestone, setSelectedMilestone] = useState<Milestone | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
   const [draft, setDraft] = useState<AboutConfig>(config);
@@ -69,16 +84,16 @@ export function AboutSection({ onOpenLightbox }: AboutSectionProps) {
             <div className="about-reveal-1 flex items-center gap-2">
               <span className="w-8 h-[2px] bg-[#1D4ED8]" aria-hidden="true" />
               <span className="font-label text-label-sm uppercase tracking-widest text-primary font-semibold">
-                {config.kicker}
+                {effectiveConfig.kicker}
               </span>
             </div>
 
             <h2 className="about-reveal-2 font-display text-display-xl-mobile md:text-[42px] xl:text-[52px] font-black leading-[0.98] tracking-[-1.2px] uppercase text-on-surface text-balance">
-              {config.headline}
+              {effectiveConfig.headline}
             </h2>
 
             <p className="about-reveal-3 font-body text-body-lg text-on-surface-variant max-w-prose leading-relaxed text-pretty">
-              {config.description}
+              {effectiveConfig.description}
             </p>
 
             <div className="about-reveal-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto pt-1">
@@ -111,7 +126,7 @@ export function AboutSection({ onOpenLightbox }: AboutSectionProps) {
             <div className="relative pb-10 sm:pb-14 lg:pb-16 sm:pl-6 lg:pl-10">
               <div className="absolute top-4 right-4 sm:right-6 z-30 bg-primary text-white px-4 py-1.5 rounded-full shadow-[0_12px_28px_rgba(15,41,74,0.28)] border border-white/15">
                 <span className="font-label text-label-sm uppercase tracking-widest font-semibold">
-                  {config.estBadge}
+                  {effectiveConfig.estBadge}
                 </span>
               </div>
 
@@ -119,7 +134,7 @@ export function AboutSection({ onOpenLightbox }: AboutSectionProps) {
                 type="button"
                 onClick={() =>
                   onOpenLightbox(
-                    config.photoMain,
+                    effectiveConfig.photoMain,
                     'PSM Main Entrance — Mir Sher Muhammad Khan Talpur Public School, Mirpurkhas'
                   )
                 }
@@ -127,7 +142,7 @@ export function AboutSection({ onOpenLightbox }: AboutSectionProps) {
                 aria-label="Enlarge PSM Main Entrance photograph"
               >
                 <ResilientImage
-                  src={config.photoMain}
+                  src={effectiveConfig.photoMain}
                   alt="PSM Main Entrance — Mir Sher Muhammad Khan Talpur Public School, Mirpurkhas"
                   className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                 />
@@ -137,14 +152,17 @@ export function AboutSection({ onOpenLightbox }: AboutSectionProps) {
               <button
                 type="button"
                 onClick={() =>
-                  onOpenLightbox(config.photoSub1, 'PSM Classroom & STEAM Incubation Activities')
+                  onOpenLightbox(
+                    effectiveConfig.photoSub1,
+                    'PSM Classroom & STEAM Incubation Activities'
+                  )
                 }
                 className="photo-stagger-sub1 group hidden sm:block absolute left-0 bottom-0 z-20 w-[44%] max-w-[280px] h-[170px] lg:h-[196px] rounded-[22px] overflow-hidden bg-surface-container p-1.5 shadow-[0_20px_48px_rgba(13,13,13,0.18)] border border-outline text-left cursor-zoom-in"
                 aria-label="Enlarge PSM Classroom Activities photograph"
               >
                 <div className="w-full h-full rounded-[16px] overflow-hidden">
                   <ResilientImage
-                    src={config.photoSub1}
+                    src={effectiveConfig.photoSub1}
                     alt="PSM Classroom & STEAM Incubation Activities"
                     className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                   />
@@ -154,14 +172,17 @@ export function AboutSection({ onOpenLightbox }: AboutSectionProps) {
               <button
                 type="button"
                 onClick={() =>
-                  onOpenLightbox(config.photoSub2, 'PSM Student Activities & Huawei ICT Competition')
+                  onOpenLightbox(
+                    effectiveConfig.photoSub2,
+                    'PSM Student Activities & Huawei ICT Competition'
+                  )
                 }
                 className="photo-stagger-sub2 group hidden sm:block absolute right-6 lg:right-10 -bottom-2 z-20 w-[38%] max-w-[240px] h-[148px] lg:h-[172px] rounded-[22px] overflow-hidden bg-surface-container p-1.5 shadow-[0_20px_48px_rgba(13,13,13,0.18)] border border-outline text-left cursor-zoom-in"
                 aria-label="Enlarge PSM Student Activities photograph"
               >
                 <div className="w-full h-full rounded-[16px] overflow-hidden">
                   <ResilientImage
-                    src={config.photoSub2}
+                    src={effectiveConfig.photoSub2}
                     alt="PSM Student Activities & Huawei ICT Competition"
                     className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                   />
@@ -173,20 +194,26 @@ export function AboutSection({ onOpenLightbox }: AboutSectionProps) {
                 <button
                   type="button"
                   onClick={() =>
-                    onOpenLightbox(config.photoSub1, 'PSM Classroom & STEAM Incubation Activities')
+                    onOpenLightbox(
+                      effectiveConfig.photoSub1,
+                      'PSM Classroom & STEAM Incubation Activities'
+                    )
                   }
                   className="h-32 rounded-[16px] overflow-hidden bg-surface-container border border-outline shadow-sm"
                 >
-                  <ResilientImage src={config.photoSub1} alt="PSM Classroom Activities" />
+                  <ResilientImage src={effectiveConfig.photoSub1} alt="PSM Classroom Activities" />
                 </button>
                 <button
                   type="button"
                   onClick={() =>
-                    onOpenLightbox(config.photoSub2, 'PSM Student Activities & Huawei ICT Competition')
+                    onOpenLightbox(
+                      effectiveConfig.photoSub2,
+                      'PSM Student Activities & Huawei ICT Competition'
+                    )
                   }
                   className="h-32 rounded-[16px] overflow-hidden bg-surface-container border border-outline shadow-sm"
                 >
-                  <ResilientImage src={config.photoSub2} alt="PSM Student Activities" />
+                  <ResilientImage src={effectiveConfig.photoSub2} alt="PSM Student Activities" />
                 </button>
               </div>
             </div>
@@ -271,7 +298,7 @@ export function AboutSection({ onOpenLightbox }: AboutSectionProps) {
                   OUR VISION
                 </h2>
                 <p className="font-body text-body-lg text-on-surface-variant leading-relaxed text-pretty">
-                  {config.vision}
+                  {effectiveConfig.vision}
                 </p>
               </div>
               <div
@@ -300,7 +327,7 @@ export function AboutSection({ onOpenLightbox }: AboutSectionProps) {
                   OUR MISSION
                 </h2>
                 <p className="font-body text-body-lg text-white/85 leading-relaxed text-pretty">
-                  {config.mission}
+                  {effectiveConfig.mission}
                 </p>
               </div>
               <div
