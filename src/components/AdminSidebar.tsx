@@ -1,6 +1,5 @@
 import { type ComponentType } from 'react';
 import {
-  ArrowUpRight,
   LogOut,
   ShieldCheck,
   X,
@@ -53,7 +52,6 @@ interface AdminSidebarProps {
   mobileOpen: boolean;
   onSelectTab: (tab: AdminTabKey) => void;
   onCloseMobile: () => void;
-  onBackToSite: () => void;
   onSignOut: () => void;
 }
 
@@ -76,7 +74,6 @@ export function AdminSidebar({
   mobileOpen,
   onSelectTab,
   onCloseMobile,
-  onBackToSite,
   onSignOut,
 }: AdminSidebarProps) {
   const initials = getInitials(adminName, adminEmail);
@@ -181,17 +178,8 @@ export function AdminSidebar({
         })}
       </nav>
 
-      {/* Footer Actions & Profile */}
+      {/* Footer Profile & Sign Out */}
       <div className="p-2.5 border-t border-white/10 flex flex-col gap-1.5 shrink-0 bg-[#091A32]">
-        <button
-          type="button"
-          onClick={onBackToSite}
-          className="w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg text-white/85 hover:text-white hover:bg-white/10 border border-white/10 font-label text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
-        >
-          <span>Public Site</span>
-          <ArrowUpRight className="w-3.5 h-3.5 text-white/70 shrink-0" />
-        </button>
-
         <div className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg bg-white/[0.06]">
           <div className="w-8 h-8 rounded-lg bg-[#0E7C47] text-white font-display text-xs font-black flex items-center justify-center shrink-0">
             {initials}

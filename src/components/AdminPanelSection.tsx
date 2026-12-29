@@ -7,9 +7,12 @@ import {
   Briefcase,
   Building2,
   CalendarDays,
+  Check,
   CheckCircle2,
   ClipboardList,
   Download,
+  Eye,
+  EyeOff,
   FileText,
   Images,
   Inbox,
@@ -44,7 +47,6 @@ import {
   SlCmsRecord,
 } from '../data/psmData';
 import {
-  ActivityLogEntry,
   AdminDashboardBundle,
   AdminManagedUser,
   AdminSessionUser,
@@ -96,6 +98,7 @@ import {
   type VacancyRecord,
 } from '../utils/adminAuthHelpers';
 import { AdminAccessManager } from './AdminAccessManager';
+import { AdminConfirmDelete } from './AdminConfirmButton';
 import { AdminFacultyManager } from './AdminFacultyManager';
 import { AdminHeritageEditor } from './AdminHeritageEditor';
 import { AdminOverview } from './AdminOverview';
@@ -104,6 +107,7 @@ import { AdminSectionsEditor } from './AdminSectionsEditor';
 import { AdminSidebar, type AdminNavItem, type AdminTabKey } from './AdminSidebar';
 import { AdminSiteControlsPanel } from './AdminSiteControlsPanel';
 import { AdminVacanciesManager } from './AdminVacanciesManager';
+import { evaluatePasswordChecks } from '../utils/adminListHelpers';
 
 type AdminTab = AdminTabKey;
 
@@ -286,12 +290,14 @@ export function AdminPanelSection({
   const [curPw, setCurPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [confirmNewPw, setConfirmNewPw] = useState('');
+  const [showPasswords, setShowPasswords] = useState(false);
 
   // Workspace navigation & list search/filter state
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [moduleQuery, setModuleQuery] = useState('');
   const [noticeSearch, setNoticeSearch] = useState('');
   const [noticeFilterTag, setNoticeFilterTag] = useState<'All' | SchoolNotice['tag']>('All');
+  const [noticeFilterStatus, setNoticeFilterStatus] = useState<'All' | 'Pinned' | NonNullable<SchoolNotice['status']>>('All');
+  const [inquirySearch, setInquirySearch] = useState('');
   const [eventSearch, setEventSearch] = useState('');
   const [deptSearch, setDeptSearch] = useState('');
 
@@ -375,23 +381,30 @@ export function AdminPanelSection({
     () => inquiries.filter((i) => i.status === 'new').length,
     [inquiries]
   );
-  const filteredInquiries = useMemo(
-    () =>
-      inquiryFilter === 'all'
-        ? inquiries
-        : inquiries.filter((i) => i.status === inquiryFilter),
-    [inquiries, inquiryFilter]
+  const reviewedInquiriesCount = useMemo(
+    () => inquiries.filter((i) => i.status === 'reviewed').length,
+    [inquiries]
   );
+  const filteredInquiries = useMemo(() => {
+    const q = inquirySearch.trim().toLowerCase();
+    return inquiries.filter((i) => {
+      if (inquiryFilter !== 'all' && i.status !== inquiryFilter) return false;
+      if (!q) return true;
+      return (
+        i.name.toLowerCase().includes(q) ||
+        i.email.toLowerCase().includes(q) ||
+        i.phone.toLowerCase().includes(q) ||
+        i.subject.toLowerCase().includes(q) ||
+        i.message.toLowerCase().includes(q)
+      );
+    });
+  }, [inquiries, inquiryFilter, inquirySearch]);
   const newsletterSubscribers: NewsletterSubscriber[] = useMemo(
     () => dashboard?.newsletterSubscribers ?? [],
     [dashboard]
   );
   const managedUsers: AdminManagedUser[] = useMemo(
     () => dashboard?.adminUsers ?? [],
-    [dashboard]
-  );
-  const activityLog: ActivityLogEntry[] = useMemo(
-    () => dashboard?.activityLog ?? [],
     [dashboard]
   );
 
@@ -942,14 +955,6 @@ export function AdminPanelSection({
 
   const activeNavItem = visibleTabs.find((t) => t.key === activeTab) ?? visibleTabs[0];
 
-  const matchingQuickJump = moduleQuery.trim()
-    ? visibleTabs.filter(
-        (t) =>
-          t.label.toLowerCase().includes(moduleQuery.trim().toLowerCase()) ||
-          t.description.toLowerCase().includes(moduleQuery.trim().toLowerCase())
-      )
-    : [];
-
   const sidebarCounts: Partial<Record<AdminTabKey, { value: number; highlight?: boolean }>> = {
     notices: { value: notices.length },
     resources: { value: downloadsList.length },
@@ -965,6 +970,14 @@ export function AdminPanelSection({
     .map((notice, idx) => ({ notice, idx }))
     .filter(({ notice }) => {
       if (noticeFilterTag !== 'All' && notice.tag !== noticeFilterTag) return false;
+      if (noticeFilterStatus === 'Pinned' && !notice.pinned) return false;
+      if (
+        noticeFilterStatus !== 'All' &&
+        noticeFilterStatus !== 'Pinned' &&
+        notice.status !== noticeFilterStatus
+      ) {
+        return false;
+      }
       const q = noticeSearch.trim().toLowerCase();
       if (!q) return true;
       return (
@@ -973,6 +986,8 @@ export function AdminPanelSection({
         notice.date.toLowerCase().includes(q)
       );
     });
+
+  const passwordChecks = evaluatePasswordChecks(newPw, confirmNewPw);
 
   const indexedEvents = events
     .map((ev, idx) => ({ ev, idx }))
@@ -1012,11 +1027,9 @@ export function AdminPanelSection({
         mobileOpen={mobileNavOpen}
         onSelectTab={(tab) => {
           setActiveTab(tab);
-          setModuleQuery('');
           window.scrollTo({ top: 0, behavior: 'auto' });
         }}
         onCloseMobile={() => setMobileNavOpen(false)}
-        onBackToSite={onBackToSite}
         onSignOut={onSignOut}
       />
 
@@ -1051,54 +1064,6 @@ export function AdminPanelSection({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* Quick Module Jump Search */}
-            <div className="relative hidden md:block w-56 lg:w-64">
-              <Search className="w-3.5 h-3.5 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="search"
-                value={moduleQuery}
-                onChange={(e) => setModuleQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && matchingQuickJump.length > 0) {
-                    setActiveTab(matchingQuickJump[0].key);
-                    setModuleQuery('');
-                  } else if (e.key === 'Escape') {
-                    setModuleQuery('');
-                  }
-                }}
-                placeholder="Jump to module…"
-                aria-label="Jump to admin module"
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-outline bg-surface font-body text-xs text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:border-primary"
-              />
-              {moduleQuery.trim() && (
-                <div className="absolute right-0 left-0 top-[calc(100%+6px)] bg-surface-container border border-outline rounded-xl shadow-lg overflow-hidden z-50">
-                  {matchingQuickJump.length === 0 ? (
-                    <div className="px-3 py-2.5 font-body text-xs text-on-surface-variant">
-                      No matching module
-                    </div>
-                  ) : (
-                    matchingQuickJump.slice(0, 6).map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <button
-                          key={item.key}
-                          type="button"
-                          onClick={() => {
-                            setActiveTab(item.key);
-                            setModuleQuery('');
-                          }}
-                          className="w-full px-3 py-2 flex items-center gap-2 text-left hover:bg-surface font-label text-xs font-semibold text-on-surface cursor-pointer"
-                        >
-                          <Icon className="w-3.5 h-3.5 text-primary shrink-0" />
-                          <span className="truncate">{item.label}</span>
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-              )}
-            </div>
-
             <button
               type="button"
               onClick={loadDashboard}
@@ -1138,11 +1103,11 @@ export function AdminPanelSection({
               admDraft={admDraft}
               siteControls={siteControls}
               sectionsOverride={sectionsOverride}
+              heritageOverride={heritageOverride}
               uploadedMedia={uploadedMedia}
               inquiries={inquiries}
               subscribers={newsletterSubscribers}
               managedUsersCount={managedUsers.length}
-              activityLog={activityLog}
               hasPermission={hasPermission}
               onNavigate={(tab) => {
                 setActiveTab(tab);
@@ -1156,17 +1121,17 @@ export function AdminPanelSection({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <form
               onSubmit={handleSaveNotice}
-              className="lg:col-span-5 bg-surface-container border border-outline rounded-[24px] p-6 flex flex-col gap-4"
+              className="lg:col-span-5 lg:sticky lg:top-20 bg-surface-container border border-outline rounded-2xl p-6 flex flex-col gap-4"
             >
               <div className="flex items-center justify-between border-b border-outline pb-3">
-                <h2 className="font-display text-xl font-black uppercase text-on-surface">
+                <h2 className="font-display text-lg font-extrabold text-on-surface">
                   {editNoticeIdx >= 0 ? 'Edit Notice' : 'Post New Notice'}
                 </h2>
                 {editNoticeIdx >= 0 && (
                   <button
                     type="button"
                     onClick={clearNoticeForm}
-                    className="font-label text-xs text-primary font-semibold cursor-pointer"
+                    className="font-label text-xs text-primary font-semibold hover:underline cursor-pointer"
                   >
                     + Create New
                   </button>
@@ -1264,16 +1229,16 @@ export function AdminPanelSection({
 
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-primary text-white py-2.5 px-5 font-label text-xs uppercase tracking-wider font-bold hover:bg-[#163B6B] cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary text-white py-2.5 px-4 font-label text-xs font-semibold hover:bg-[#163B6B] transition-colors cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-4 h-4 shrink-0" />
                 <span>{editNoticeIdx >= 0 ? 'Update Notice' : 'Publish Notice'}</span>
               </button>
             </form>
 
             <div className="lg:col-span-7 flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-display text-lg font-extrabold uppercase text-on-surface tabular-nums">
+                <h3 className="font-display text-lg font-extrabold text-on-surface tabular-nums">
                   Published Notices ({indexedNotices.length}/{notices.length})
                 </h3>
                 <button
@@ -1311,6 +1276,24 @@ export function AdminPanelSection({
                   <option value="Scholarships">Scholarships</option>
                   <option value="Events">Events</option>
                   <option value="Digital Campus">Digital Campus</option>
+                </select>
+                <select
+                  value={noticeFilterStatus}
+                  onChange={(e) =>
+                    setNoticeFilterStatus(
+                      e.target.value as 'All' | 'Pinned' | NonNullable<SchoolNotice['status']>
+                    )
+                  }
+                  aria-label="Filter notices by status"
+                  className="px-3 py-2 rounded-lg border border-outline bg-surface-container font-label text-xs font-semibold text-on-surface focus:outline-none focus:border-primary"
+                >
+                  <option value="All">All Statuses</option>
+                  <option value="Pinned">Pinned Only</option>
+                  <option value="Active">Active</option>
+                  <option value="Released">Released</option>
+                  <option value="Event">Event</option>
+                  <option value="Postponed">Postponed</option>
+                  <option value="Closed">Closed</option>
                 </select>
               </div>
 
@@ -1367,14 +1350,10 @@ export function AdminPanelSection({
                       >
                         Edit
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteNotice(idx)}
-                        aria-label={`Delete ${n.title}`}
-                        className="p-2 rounded-lg border border-outline bg-surface text-[#B3261E] hover:bg-[#B3261E]/10 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <AdminConfirmDelete
+                        ariaLabel={`Delete ${n.title}`}
+                        onConfirm={() => handleDeleteNotice(idx)}
+                      />
                     </div>
                   </div>
                 ))
@@ -1387,11 +1366,11 @@ export function AdminPanelSection({
         {activeTab === 'admissions' && (
           <form
             onSubmit={handleSaveAdmissions}
-            className="bg-surface-container border border-outline rounded-[24px] p-6 sm:p-8 flex flex-col gap-5 max-w-4xl"
+            className="bg-surface-container border border-outline rounded-2xl p-6 sm:p-7 flex flex-col gap-5 max-w-4xl"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline pb-4">
               <div>
-                <h2 className="font-display text-2xl font-black uppercase text-on-surface">
+                <h2 className="font-display text-xl font-extrabold text-on-surface">
                   Admissions Announcement Settings
                 </h2>
                 <p className="font-body text-xs text-on-surface-variant mt-0.5">
@@ -1401,7 +1380,7 @@ export function AdminPanelSection({
               <button
                 type="button"
                 onClick={handleResetAdmissions}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-outline bg-surface text-xs font-label font-semibold text-on-surface-variant hover:text-primary cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline bg-surface text-xs font-label font-semibold text-on-surface-variant hover:text-primary cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Restore Defaults</span>
@@ -1553,7 +1532,7 @@ export function AdminPanelSection({
 
             <button
               type="submit"
-              className="self-start inline-flex items-center gap-2 rounded-full bg-primary text-white py-2.5 px-6 font-label text-xs uppercase tracking-wider font-bold hover:bg-[#163B6B] cursor-pointer"
+              className="self-start inline-flex items-center gap-2 rounded-lg bg-primary text-white py-2.5 px-5 font-label text-xs font-semibold hover:bg-[#163B6B] transition-colors cursor-pointer"
             >
               Save &amp; Publish Admissions
             </button>
@@ -1565,9 +1544,9 @@ export function AdminPanelSection({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <form
               onSubmit={handleSaveEvent}
-              className="lg:col-span-5 bg-surface-container border border-outline rounded-[24px] p-6 flex flex-col gap-4"
+              className="lg:col-span-5 lg:sticky lg:top-20 bg-surface-container border border-outline rounded-2xl p-6 flex flex-col gap-4"
             >
-              <h2 className="font-display text-xl font-black uppercase text-on-surface border-b border-outline pb-3">
+              <h2 className="font-display text-lg font-extrabold text-on-surface border-b border-outline pb-3">
                 {editEventIdx >= 0 ? 'Edit Calendar Event' : 'Add Campus Event'}
               </h2>
               <label className="flex flex-col gap-1">
@@ -1632,16 +1611,16 @@ export function AdminPanelSection({
               </label>
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-primary text-white py-2.5 px-5 font-label text-xs uppercase tracking-wider font-bold hover:bg-[#163B6B] cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary text-white py-2.5 px-4 font-label text-xs font-semibold hover:bg-[#163B6B] transition-colors cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-4 h-4 shrink-0" />
                 <span>{editEventIdx >= 0 ? 'Update Event' : 'Add Event'}</span>
               </button>
             </form>
 
             <div className="lg:col-span-7 flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-display text-lg font-extrabold uppercase text-on-surface tabular-nums">
+                <h3 className="font-display text-lg font-extrabold text-on-surface tabular-nums">
                   Events List ({indexedEvents.length}/{events.length})
                 </h3>
                 <div className="relative w-full sm:w-64">
@@ -1689,14 +1668,10 @@ export function AdminPanelSection({
                       >
                         Edit
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteEvent(idx)}
-                        aria-label={`Delete ${ev.title}`}
-                        className="p-2 rounded-lg border border-outline bg-surface text-[#B3261E] hover:bg-[#B3261E]/10 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <AdminConfirmDelete
+                        ariaLabel={`Delete ${ev.title}`}
+                        onConfirm={() => handleDeleteEvent(idx)}
+                      />
                     </div>
                   </div>
                 ))
@@ -1867,7 +1842,7 @@ export function AdminPanelSection({
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-display text-2xl font-black uppercase text-on-surface">
+                <h2 className="font-display text-xl font-extrabold text-on-surface tabular-nums">
                   Campus, Career &amp; Admissions Inquiries ({inquiries.length})
                 </h2>
                 <p className="font-body text-xs text-on-surface-variant">
@@ -1875,25 +1850,33 @@ export function AdminPanelSection({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {(['all', 'new', 'reviewed'] as const).map((statusKey) => (
-                  <button
-                    key={statusKey}
-                    type="button"
-                    onClick={() => setInquiryFilter(statusKey)}
-                    className={`px-3 py-1.5 rounded-full font-label text-xs font-semibold capitalize cursor-pointer border ${
-                      inquiryFilter === statusKey
-                        ? 'bg-primary text-white border-primary'
-                        : 'bg-surface-container text-on-surface-variant border-outline'
-                    }`}
-                  >
-                    {statusKey}
-                  </button>
-                ))}
+                <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-surface-container border border-outline">
+                  {(
+                    [
+                      { key: 'all', label: `All (${inquiries.length})` },
+                      { key: 'new', label: `New (${newInquiriesCount})` },
+                      { key: 'reviewed', label: `Reviewed (${reviewedInquiriesCount})` },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setInquiryFilter(item.key)}
+                      className={`px-2.5 py-1 rounded-md font-label text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors tabular-nums ${
+                        inquiryFilter === item.key
+                          ? 'bg-primary text-white shadow-sm'
+                          : 'text-on-surface-variant hover:text-primary'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
                 {inquiries.length > 0 && (
                   <button
                     type="button"
                     onClick={handleExportInquiriesCsv}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-outline bg-surface-container text-xs font-label font-semibold text-primary hover:border-primary cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline bg-surface-container text-xs font-label font-semibold text-primary hover:border-primary cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Export CSV</span>
@@ -1903,7 +1886,7 @@ export function AdminPanelSection({
                   <button
                     type="button"
                     onClick={handleClearReviewed}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-outline bg-surface-container text-xs font-label font-semibold text-[#B3261E] hover:bg-[#B3261E]/10 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline bg-surface-container text-xs font-label font-semibold text-[#B3261E] hover:bg-[#B3261E]/10 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Clear Reviewed</span>
@@ -1912,20 +1895,40 @@ export function AdminPanelSection({
               </div>
             </div>
 
+            {inquiries.length > 0 && (
+              <div className="relative max-w-md">
+                <Search className="w-3.5 h-3.5 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={inquirySearch}
+                  onChange={(e) => setInquirySearch(e.target.value)}
+                  placeholder="Search inquiries by name, phone, email, or message…"
+                  aria-label="Search inquiries"
+                  className="w-full pl-8 pr-3 py-2 rounded-lg border border-outline bg-surface-container font-body text-xs text-on-surface focus:outline-none focus:border-primary"
+                />
+              </div>
+            )}
+
             {filteredInquiries.length === 0 ? (
-              <div className="bg-surface-container border border-outline rounded-[22px] p-10 text-center font-body text-sm text-on-surface-variant">
-                No inquiries match this view. Submissions from the Contact &amp; Careers portals appear
-                here.
+              <div className="bg-surface-container border border-outline rounded-2xl p-10 text-center flex flex-col items-center gap-2">
+                <Inbox className="w-6 h-6 text-on-surface-variant/60" />
+                <p className="font-label text-sm font-semibold text-on-surface">
+                  No inquiries match this view
+                </p>
+                <p className="font-body text-xs text-on-surface-variant max-w-sm">
+                  Submissions from Contact Office, Career Portal, and Vendor Inquiries will appear
+                  here automatically.
+                </p>
               </div>
             ) : (
-              <div className="flex flex-col gap-3">
+              <div className="bg-surface-container border border-outline rounded-2xl divide-y divide-outline/70 overflow-hidden">
                 {filteredInquiries.map((inq) => (
                   <div
                     key={inq.id}
-                    className="bg-surface-container border border-outline rounded-[20px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-surface/60 transition-colors"
                   >
                     <div className="min-w-0 flex flex-col gap-1">
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-label font-bold uppercase">
+                      <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] font-label font-semibold">
                         <span
                           className={
                             inq.status === 'new' ? 'text-accent' : 'text-on-surface-variant'
@@ -1933,18 +1936,24 @@ export function AdminPanelSection({
                         >
                           {inq.status === 'new' ? 'New Inquiry' : 'Reviewed'}
                         </span>
-                        <span className="text-primary">· {inq.subject}</span>
-                        <span className="text-on-surface-variant">
-                          · {new Date(inq.createdAt).toLocaleDateString()}
+                        <span className="text-on-surface-variant" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="text-primary">{inq.subject}</span>
+                        <span className="text-on-surface-variant" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="text-on-surface-variant tabular-nums">
+                          {new Date(inq.createdAt).toLocaleDateString()}
                         </span>
                       </div>
-                      <h3 className="font-display text-base font-extrabold text-on-surface">
+                      <h3 className="font-display text-base font-bold text-on-surface">
                         {inq.name}
                       </h3>
                       <p className="font-body text-xs text-primary font-medium">
                         {[inq.phone, inq.email].filter(Boolean).join(' · ')}
                       </p>
-                      <p className="font-body text-xs text-on-surface-variant leading-relaxed mt-1">
+                      <p className="font-body text-xs text-on-surface-variant leading-relaxed mt-0.5">
                         {inq.message}
                       </p>
                     </div>
@@ -1953,18 +1962,14 @@ export function AdminPanelSection({
                       <button
                         type="button"
                         onClick={() => handleToggleInquiry(inq)}
-                        className="px-3.5 py-1.5 rounded-full border border-outline bg-surface text-xs font-label font-semibold hover:border-primary cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg border border-outline bg-surface text-xs font-label font-semibold hover:border-primary cursor-pointer whitespace-nowrap"
                       >
                         {inq.status === 'new' ? 'Mark Reviewed' : 'Reopen'}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteInquiry(inq.id)}
-                        aria-label={`Delete inquiry from ${inq.name}`}
-                        className="p-2 rounded-full border border-outline bg-surface text-[#B3261E] hover:bg-[#B3261E]/10 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <AdminConfirmDelete
+                        ariaLabel={`Delete inquiry from ${inq.name}`}
+                        onConfirm={() => handleDeleteInquiry(inq.id)}
+                      />
                     </div>
                   </div>
                 ))}
@@ -1996,73 +2001,144 @@ export function AdminPanelSection({
         {/* TAB 12: SECURITY & PASSWORD */}
         {activeTab === 'security' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-            <div className="bg-surface-container border border-outline rounded-[24px] p-6 flex flex-col gap-3">
-              <span className="font-label text-[10.5px] uppercase tracking-wider text-accent font-bold">
-                Active Session · {roleBadgeLabel}
-              </span>
-              <h2 className="font-display text-xl font-black uppercase text-on-surface">
-                {admin.email}
-              </h2>
-              <p className="font-body text-xs text-on-surface-variant leading-relaxed">
-                Signed-in session tokens are held exclusively in browser memory and verified against
-                live permissions on every admin request.
-              </p>
+            <div className="bg-surface-container border border-outline rounded-2xl p-6 flex flex-col gap-4">
+              <div>
+                <span className="font-label text-xs font-semibold text-accent">
+                  Active Session · {roleBadgeLabel}
+                </span>
+                <h2 className="font-display text-xl font-bold text-on-surface mt-1 break-all">
+                  {admin.email}
+                </h2>
+                <p className="font-body text-xs text-on-surface-variant leading-relaxed mt-1.5">
+                  Your session token is held strictly in browser memory and checked against your
+                  assigned permissions on every admin action.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 pt-3 border-t border-outline">
+                <div>
+                  <span className="block font-label text-[11px] text-on-surface-variant">
+                    Account Type
+                  </span>
+                  <span className="block font-display text-sm font-bold text-on-surface mt-0.5">
+                    {admin.isPrimary ? 'Primary Super Admin' : 'Delegated Staff'}
+                  </span>
+                </div>
+                <div>
+                  <span className="block font-label text-[11px] text-on-surface-variant">
+                    Accessible Modules
+                  </span>
+                  <span className="block font-display text-sm font-bold text-on-surface tabular-nums mt-0.5">
+                    {visibleTabs.length} of {ADMIN_TABS.length}
+                  </span>
+                </div>
+              </div>
+
               <button
                 type="button"
                 onClick={onSignOut}
-                className="self-start mt-2 inline-flex items-center gap-2 rounded-full bg-[#B3261E] text-white px-5 py-2.5 font-label text-xs uppercase tracking-wider font-bold cursor-pointer"
+                className="self-start inline-flex items-center gap-2 rounded-lg bg-[#B3261E] hover:bg-[#991B1B] text-white px-4 py-2 font-label text-xs font-semibold transition-colors cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5" />
+                <LogOut className="w-4 h-4 shrink-0" />
                 <span>Sign Out Now</span>
               </button>
             </div>
 
             <form
               onSubmit={handleChangePassword}
-              className="bg-surface-container border border-outline rounded-[24px] p-6 flex flex-col gap-4"
+              className="bg-surface-container border border-outline rounded-2xl p-6 flex flex-col gap-4"
             >
-              <h2 className="font-display text-xl font-black uppercase text-on-surface">
-                Update Your Password
-              </h2>
+              <div className="flex items-center justify-between gap-2 border-b border-outline pb-3">
+                <h2 className="font-display text-lg font-extrabold text-on-surface">
+                  Update Your Password
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowPasswords((v) => !v)}
+                  className="inline-flex items-center gap-1 font-label text-xs font-semibold text-primary hover:underline cursor-pointer"
+                >
+                  {showPasswords ? (
+                    <>
+                      <EyeOff className="w-3.5 h-3.5" />
+                      <span>Hide</span>
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Show</span>
+                    </>
+                  )}
+                </button>
+              </div>
               <label className="flex flex-col gap-1">
-                <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
+                <span className="font-label text-xs text-on-surface-variant font-medium">
                   Current Password
                 </span>
                 <input
-                  type="password"
+                  type={showPasswords ? 'text' : 'password'}
                   required
                   value={curPw}
                   onChange={(e) => setCurPw(e.target.value)}
-                  className="px-3.5 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+                  className="px-3 py-2 rounded-lg border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
+                <span className="font-label text-xs text-on-surface-variant font-medium">
                   New Password
                 </span>
                 <input
-                  type="password"
+                  type={showPasswords ? 'text' : 'password'}
                   required
                   value={newPw}
                   onChange={(e) => setNewPw(e.target.value)}
-                  className="px-3.5 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+                  className="px-3 py-2 rounded-lg border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
+                <span className="font-label text-xs text-on-surface-variant font-medium">
                   Confirm New Password
                 </span>
                 <input
-                  type="password"
+                  type={showPasswords ? 'text' : 'password'}
                   required
                   value={confirmNewPw}
                   onChange={(e) => setConfirmNewPw(e.target.value)}
-                  className="px-3.5 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+                  className="px-3 py-2 rounded-lg border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
                 />
               </label>
+
+              {(newPw.length > 0 || confirmNewPw.length > 0) && (
+                <div className="flex flex-col gap-1 text-xs font-body pt-1">
+                  <span
+                    className={`inline-flex items-center gap-1.5 ${
+                      passwordChecks.minLength ? 'text-accent font-medium' : 'text-on-surface-variant'
+                    }`}
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>At least 6 characters</span>
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 ${
+                      passwordChecks.hasNumber ? 'text-accent font-medium' : 'text-on-surface-variant'
+                    }`}
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Includes a number (recommended)</span>
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 ${
+                      passwordChecks.matchesConfirm ? 'text-accent font-medium' : 'text-[#B3261E]'
+                    }`}
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Matches confirmation password</span>
+                  </span>
+                </div>
+              )}
+
               <button
                 type="submit"
-                className="self-start rounded-full bg-primary text-white px-5 py-2.5 font-label text-xs uppercase tracking-wider font-bold hover:bg-[#163B6B] cursor-pointer"
+                className="self-start rounded-lg bg-primary text-white px-5 py-2.5 font-label text-xs font-semibold hover:bg-[#163B6B] transition-colors cursor-pointer"
               >
                 Update Password
               </button>

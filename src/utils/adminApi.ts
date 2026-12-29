@@ -87,8 +87,17 @@ export interface AdminDashboardBundle extends PublicCmsBundle {
 }
 
 async function parseJsonOrThrow<T>(res: Response): Promise<T> {
-  const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
+  const contentType = res.headers.get('content-type') || '';
+  const isJson = contentType.includes('application/json');
+  const data = isJson
+    ? ((await res.json().catch(() => ({}))) as { error?: string } & T)
+    : ({} as { error?: string } & T);
   if (!res.ok) {
+    if (res.status === 404 && !data.error) {
+      throw new Error(
+        'Backend API not found (404). Please redeploy the site with the serverless API routes enabled.'
+      );
+    }
     throw new Error(data.error || `Request failed (${res.status})`);
   }
   return data;

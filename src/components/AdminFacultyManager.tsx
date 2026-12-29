@@ -1,11 +1,13 @@
 import { FormEvent, useMemo, useState } from 'react';
-import { GraduationCap, Plus, RotateCcw, Search, Trash2, Users } from 'lucide-react';
+import { Download, GraduationCap, Plus, RotateCcw, Search, Users } from 'lucide-react';
 import {
   Department,
   FacultyCampus,
   FacultyCategory,
   FacultyMember,
 } from '../data/psmData';
+import { buildFacultyCsv, filterFacultyMembers } from '../utils/adminListHelpers';
+import { AdminConfirmDelete } from './AdminConfirmButton';
 
 interface AdminFacultyManagerProps {
   faculty: FacultyMember[];
@@ -29,7 +31,12 @@ export function AdminFacultyManager({
   const [qualifications, setQualifications] = useState('');
   const [extraRole, setExtraRole] = useState('');
   const [isHod, setIsHod] = useState(false);
+
+  // Filters
   const [search, setSearch] = useState('');
+  const [filterDept, setFilterDept] = useState('all');
+  const [filterCampus, setFilterCampus] = useState<'All' | 'Senior' | 'Junior' | 'Both'>('All');
+  const [hodOnly, setHodOnly] = useState(false);
 
   const deptChoices = useMemo(() => {
     const base = departments.map((d) => ({ slug: d.slug, name: d.name }));
@@ -43,19 +50,20 @@ export function AdminFacultyManager({
     return Array.from(map.entries()).map(([slug, deptName]) => ({ slug, name: deptName }));
   }, [departments]);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return faculty
-      .map((member, index) => ({ member, index }))
-      .filter(({ member }) => {
-        if (!q) return true;
-        return (
-          member.name.toLowerCase().includes(q) ||
-          member.department.toLowerCase().includes(q) ||
-          member.designation.toLowerCase().includes(q)
-        );
-      });
-  }, [faculty, search]);
+  const filtered = useMemo(
+    () =>
+      filterFacultyMembers(faculty, {
+        query: search,
+        departmentSlug: filterDept,
+        campus: filterCampus,
+        hodOnly,
+      }),
+    [faculty, search, filterDept, filterCampus, hodOnly]
+  );
+
+  const hasActiveFilters = Boolean(
+    search.trim() || filterDept !== 'all' || filterCampus !== 'All' || hodOnly
+  );
 
   const clearForm = () => {
     setEditIdx(-1);
@@ -102,22 +110,34 @@ export function AdminFacultyManager({
     if (editIdx === targetIdx) clearForm();
   };
 
+  const handleExportCsv = () => {
+    const rows = filtered.map((f) => f.member);
+    const csv = buildFacultyCsv(rows);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `psm-faculty-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <form
         onSubmit={handleSubmit}
-        className="lg:col-span-5 bg-surface-container border border-outline rounded-[24px] p-6 flex flex-col gap-4"
+        className="lg:col-span-5 lg:sticky lg:top-20 bg-surface-container border border-outline rounded-2xl p-6 flex flex-col gap-4"
       >
         <div className="flex items-center justify-between border-b border-outline pb-3">
-          <h2 className="font-display text-xl font-black uppercase text-on-surface flex items-center gap-2">
-            <Users className="w-5 h-5 text-accent" />
+          <h2 className="font-display text-lg font-extrabold text-on-surface flex items-center gap-2">
+            <Users className="w-4 h-4 text-accent shrink-0" />
             <span>{editIdx >= 0 ? 'Edit Faculty Member' : 'Add Faculty Member'}</span>
           </h2>
           {editIdx >= 0 && (
             <button
               type="button"
               onClick={clearForm}
-              className="font-label text-xs text-primary font-semibold cursor-pointer"
+              className="font-label text-xs text-primary font-semibold hover:underline cursor-pointer whitespace-nowrap"
             >
               + Add New
             </button>
@@ -125,7 +145,7 @@ export function AdminFacultyManager({
         </div>
 
         <label className="flex flex-col gap-1">
-          <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
+          <span className="font-label text-xs text-on-surface-variant font-medium">
             Full Name *
           </span>
           <input
@@ -134,12 +154,12 @@ export function AdminFacultyManager({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g., Mr. Salman Ahmed"
-            className="px-3.5 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+            className="px-3 py-2 rounded-lg border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
           />
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
+          <span className="font-label text-xs text-on-surface-variant font-medium">
             Designation *
           </span>
           <input
@@ -148,18 +168,18 @@ export function AdminFacultyManager({
             value={designation}
             onChange={(e) => setDesignation(e.target.value)}
             placeholder="e.g., Subject Specialist (Computer Science)"
-            className="px-3.5 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+            className="px-3 py-2 rounded-lg border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
           />
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
+          <span className="font-label text-xs text-on-surface-variant font-medium">
             Department *
           </span>
           <select
             value={deptSlug}
             onChange={(e) => setDeptSlug(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+            className="px-3 py-2 rounded-lg border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
           >
             {deptChoices.map((d) => (
               <option key={d.slug} value={d.slug}>
@@ -170,14 +190,14 @@ export function AdminFacultyManager({
         </label>
 
         <div className="grid grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1">
-            <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
+          <label className="flex flex-col gap-1 min-w-0">
+            <span className="font-label text-xs text-on-surface-variant font-medium">
               Campus Wing
             </span>
             <select
               value={campus}
               onChange={(e) => setCampus(e.target.value as FacultyCampus)}
-              className="px-3 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+              className="w-full px-2.5 py-2 rounded-lg border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
             >
               <option value="Senior">Senior (VIII–XII)</option>
               <option value="Junior">Junior (Prep–VII)</option>
@@ -185,16 +205,16 @@ export function AdminFacultyManager({
             </select>
           </label>
 
-          <label className="flex flex-col gap-1">
-            <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
+          <label className="flex flex-col gap-1 min-w-0">
+            <span className="font-label text-xs text-on-surface-variant font-medium">
               Role Group
             </span>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as FacultyCategory)}
-              className="px-3 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+              className="w-full px-2.5 py-2 rounded-lg border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
             >
-              <option value="specialist">Subject Specialist / Lecturer</option>
+              <option value="specialist">Specialist / Lecturer</option>
               <option value="leadership">Leadership / HOD</option>
               <option value="primary">Primary / Elementary</option>
             </select>
@@ -202,7 +222,7 @@ export function AdminFacultyManager({
         </div>
 
         <label className="flex flex-col gap-1">
-          <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
+          <span className="font-label text-xs text-on-surface-variant font-medium">
             Qualifications (optional)
           </span>
           <input
@@ -210,12 +230,12 @@ export function AdminFacultyManager({
             value={qualifications}
             onChange={(e) => setQualifications(e.target.value)}
             placeholder="e.g., MS Computer Science, B.Ed"
-            className="px-3.5 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+            className="px-3 py-2 rounded-lg border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
           />
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
+          <span className="font-label text-xs text-on-surface-variant font-medium">
             Additional Role / Contact (optional)
           </span>
           <input
@@ -223,7 +243,7 @@ export function AdminFacultyManager({
             value={extraRole}
             onChange={(e) => setExtraRole(e.target.value)}
             placeholder="e.g., Hostel Warden / +92 3XX XXXXXXX"
-            className="px-3.5 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+            className="px-3 py-2 rounded-lg border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
           />
         </label>
 
@@ -239,96 +259,186 @@ export function AdminFacultyManager({
 
         <button
           type="submit"
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-primary text-white py-2.5 px-5 font-label text-xs uppercase tracking-wider font-bold hover:bg-[#163B6B] cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary text-white py-2.5 px-4 font-label text-xs font-semibold hover:bg-[#163B6B] transition-colors cursor-pointer"
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus className="w-4 h-4 shrink-0" />
           <span>{editIdx >= 0 ? 'Update Faculty Member' : 'Add to Live Directory'}</span>
         </button>
       </form>
 
       <div className="lg:col-span-7 flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-lg font-extrabold uppercase text-on-surface">
-            Faculty Directory ({faculty.length})
+          <h3 className="font-display text-lg font-extrabold text-on-surface tabular-nums">
+            Faculty Directory ({filtered.length}/{faculty.length})
           </h3>
-          <button
-            type="button"
-            onClick={onResetFaculty}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-outline bg-surface-container text-xs font-label font-semibold text-on-surface-variant hover:text-primary cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Restore Official Staff</span>
-          </button>
-        </div>
-
-        <div className="relative">
-          <Search className="w-4 h-4 text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search faculty by name, department, or role..."
-            className="w-full pl-10 pr-4 py-2 rounded-xl border border-outline bg-surface-container font-body text-sm text-on-surface focus:outline-none focus:border-primary"
-          />
-        </div>
-
-        <div className="flex flex-col gap-2.5 max-h-[620px] overflow-y-auto pr-1">
-          {filtered.map(({ member, index }) => (
-            <div
-              key={`${member.name}-${member.departmentSlug}-${index}`}
-              className="bg-surface-container border border-outline rounded-[18px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline bg-surface-container text-xs font-label font-semibold text-primary hover:border-primary cursor-pointer whitespace-nowrap"
             >
-              <div className="min-w-0 flex flex-col gap-0.5">
-                <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-label font-bold uppercase">
-                  <span className="text-accent">{member.department}</span>
-                  <span className="text-on-surface-variant">
-                    · {member.campus || 'Both'} Campus
-                  </span>
-                  {member.isHod && <span className="text-primary">· HOD</span>}
-                </div>
-                <h4 className="font-display text-base font-extrabold text-on-surface">
-                  {member.name}
-                </h4>
-                <p className="font-body text-xs text-on-surface-variant truncate">
-                  {member.designation}
-                </p>
-                {member.qualifications && (
-                  <p className="font-body text-[11px] text-primary/80 inline-flex items-center gap-1 mt-0.5">
-                    <GraduationCap className="w-3 h-3 shrink-0" />
-                    <span className="truncate">{member.qualifications}</span>
-                  </p>
-                )}
-              </div>
+              <Download className="w-3.5 h-3.5" />
+              <span>Export CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={onResetFaculty}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline bg-surface-container text-xs font-label font-semibold text-on-surface-variant hover:text-primary cursor-pointer whitespace-nowrap"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Restore Staff</span>
+            </button>
+          </div>
+        </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditIdx(index);
-                    setName(member.name);
-                    setDesignation(member.designation);
-                    setDeptSlug(member.departmentSlug);
-                    setCampus(member.campus ?? 'Both');
-                    setCategory(member.category);
-                    setQualifications(member.qualifications ?? '');
-                    setExtraRole(member.extraRole ?? '');
-                    setIsHod(Boolean(member.isHod));
-                  }}
-                  className="px-3 py-1.5 rounded-full border border-outline bg-surface text-xs font-label font-semibold text-on-surface hover:border-primary cursor-pointer"
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(index)}
-                  aria-label={`Remove ${member.name}`}
-                  className="p-2 rounded-full border border-outline bg-surface text-[#B3261E] hover:bg-[#B3261E]/10 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
+        {/* Search & Filter Toolbar */}
+        <div className="flex flex-col gap-2">
+          <div className="relative">
+            <Search className="w-4 h-4 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by name, department, designation, or qualification…"
+              aria-label="Search faculty directory"
+              className="w-full pl-9 pr-3 py-2 rounded-lg border border-outline bg-surface-container font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={filterDept}
+              onChange={(e) => setFilterDept(e.target.value)}
+              aria-label="Filter faculty by department"
+              className="px-2.5 py-1.5 rounded-lg border border-outline bg-surface-container font-label text-xs font-medium text-on-surface focus:outline-none focus:border-primary"
+            >
+              <option value="all">All Departments</option>
+              {deptChoices.map((d) => (
+                <option key={d.slug} value={d.slug}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={filterCampus}
+              onChange={(e) =>
+                setFilterCampus(e.target.value as 'All' | 'Senior' | 'Junior' | 'Both')
+              }
+              aria-label="Filter faculty by campus wing"
+              className="px-2.5 py-1.5 rounded-lg border border-outline bg-surface-container font-label text-xs font-medium text-on-surface focus:outline-none focus:border-primary"
+            >
+              <option value="All">All Campuses</option>
+              <option value="Senior">Senior Wing</option>
+              <option value="Junior">Junior Wing</option>
+              <option value="Both">Both Wings</option>
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setHodOnly((prev) => !prev)}
+              aria-pressed={hodOnly}
+              className={`px-3 py-1.5 rounded-lg border font-label text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors ${
+                hodOnly
+                  ? 'bg-primary text-white border-primary'
+                  : 'bg-surface-container text-on-surface-variant border-outline hover:border-primary'
+              }`}
+            >
+              HODs only
+            </button>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setFilterDept('all');
+                  setFilterCampus('All');
+                  setHodOnly(false);
+                }}
+                className="font-label text-xs font-semibold text-primary hover:underline cursor-pointer ml-auto"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="bg-surface-container border border-outline rounded-2xl divide-y divide-outline/70 max-h-[620px] overflow-y-auto">
+          {filtered.length === 0 ? (
+            <div className="p-8 text-center flex flex-col items-center gap-2">
+              <Users className="w-6 h-6 text-on-surface-variant/60" />
+              <p className="font-label text-sm font-semibold text-on-surface">
+                No faculty match your filters
+              </p>
+              <p className="font-body text-xs text-on-surface-variant">
+                Adjust the search text, department, or campus wing filter.
+              </p>
             </div>
-          ))}
+          ) : (
+            filtered.map(({ member, index }) => (
+              <div
+                key={`${member.name}-${member.departmentSlug}-${index}`}
+                className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-surface/60 transition-colors"
+              >
+                <div className="min-w-0 flex flex-col gap-0.5">
+                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-label font-medium">
+                    <span className="text-accent font-semibold">{member.department}</span>
+                    <span className="text-on-surface-variant" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="text-on-surface-variant">
+                      {member.campus || 'Both'} Wing
+                    </span>
+                    {member.isHod && (
+                      <>
+                        <span className="text-on-surface-variant" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="text-primary font-semibold">HOD</span>
+                      </>
+                    )}
+                  </div>
+                  <h4 className="font-display text-sm font-bold text-on-surface">
+                    {member.name}
+                  </h4>
+                  <p className="font-body text-xs text-on-surface-variant truncate">
+                    {member.designation}
+                  </p>
+                  {member.qualifications && (
+                    <p className="font-body text-[11px] text-primary/80 inline-flex items-center gap-1 mt-0.5">
+                      <GraduationCap className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{member.qualifications}</span>
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditIdx(index);
+                      setName(member.name);
+                      setDesignation(member.designation);
+                      setDeptSlug(member.departmentSlug);
+                      setCampus(member.campus ?? 'Both');
+                      setCategory(member.category);
+                      setQualifications(member.qualifications ?? '');
+                      setExtraRole(member.extraRole ?? '');
+                      setIsHod(Boolean(member.isHod));
+                    }}
+                    className="px-3 py-1.5 rounded-lg border border-outline bg-surface text-xs font-label font-semibold text-on-surface hover:border-primary cursor-pointer"
+                  >
+                    Edit
+                  </button>
+                  <AdminConfirmDelete
+                    ariaLabel={`Remove ${member.name}`}
+                    onConfirm={() => handleDelete(index)}
+                  />
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  Activity,
   ArrowRight,
   Bell,
   Briefcase,
@@ -10,6 +9,7 @@ import {
   FileText,
   Images,
   Inbox,
+  Landmark,
   Mail,
   Plus,
   Sliders,
@@ -22,9 +22,10 @@ import type {
   SchoolNotice,
   SlCmsRecord,
 } from '../data/psmData';
-import type { ActivityLogEntry, InquiryRecord } from '../utils/adminApi';
+import type { InquiryRecord } from '../utils/adminApi';
 import type {
   AdminPermission,
+  HeritageOverrideConfig,
   NewsletterSubscriber,
   SectionsOverrideConfig,
   SiteControlsConfig,
@@ -45,11 +46,11 @@ interface AdminOverviewProps {
   admDraft: AdmissionsConfig;
   siteControls: SiteControlsConfig | null;
   sectionsOverride: SectionsOverrideConfig | null;
+  heritageOverride: HeritageOverrideConfig | null;
   uploadedMedia: UploadedMediaRecord[];
   inquiries: InquiryRecord[];
   subscribers: NewsletterSubscriber[];
   managedUsersCount: number;
-  activityLog: ActivityLogEntry[];
   hasPermission: (perm?: AdminPermission) => boolean;
   onNavigate: (tab: AdminTabKey) => void;
 }
@@ -90,11 +91,11 @@ export function AdminOverview({
   admDraft,
   siteControls,
   sectionsOverride,
+  heritageOverride,
   uploadedMedia,
   inquiries,
   subscribers,
   managedUsersCount,
-  activityLog,
   hasPermission,
   onNavigate,
 }: AdminOverviewProps) {
@@ -131,6 +132,17 @@ export function AdminOverview({
       stateLabel: customizedSectionsCount > 0 ? 'Customized' : 'Default',
       tone: customizedSectionsCount > 0 ? 'positive' : 'neutral',
       icon: Images,
+      perm: 'sections',
+    },
+    {
+      key: 'heritage',
+      label: 'Heritage & Official Records',
+      detail: heritageOverride
+        ? 'Custom Chairman message, principals, donors or SMT live'
+        : 'Showing official default heritage archives',
+      stateLabel: heritageOverride ? 'Customized' : 'Default',
+      tone: heritageOverride ? 'positive' : 'neutral',
+      icon: Landmark,
       perm: 'sections',
     },
     {
@@ -220,7 +232,7 @@ export function AdminOverview({
             <button
               type="button"
               onClick={() => onNavigate('sections')}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary hover:bg-[#163B6B] text-white px-4 py-2.5 font-label text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 rounded-lg bg-primary hover:bg-[#163B6B] text-white px-4 py-2 font-label text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
               <Images className="w-4 h-4 shrink-0" />
               <span>Edit Pictures &amp; Bio</span>
@@ -230,7 +242,7 @@ export function AdminOverview({
             <button
               type="button"
               onClick={() => onNavigate('notices')}
-              className="inline-flex items-center gap-2 rounded-lg border border-outline bg-surface hover:border-primary text-on-surface px-4 py-2.5 font-label text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 rounded-lg border border-outline bg-surface hover:border-primary text-on-surface px-4 py-2 font-label text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4 text-accent shrink-0" />
               <span>Post Notice</span>
@@ -360,7 +372,7 @@ export function AdminOverview({
                   key={row.key}
                   type="button"
                   onClick={() => onNavigate(row.key)}
-                  className="w-full px-5 py-3.5 flex items-center justify-between gap-4 text-left hover:bg-surface transition-colors cursor-pointer group"
+                  className="w-full px-5 py-3 flex items-center justify-between gap-4 text-left hover:bg-surface transition-colors cursor-pointer group"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <Icon className="w-4 h-4 text-primary/75 shrink-0" />
@@ -519,46 +531,6 @@ export function AdminOverview({
                     </button>
                   </div>
                 )}
-              </div>
-            )}
-          </div>
-
-          {/* Activity Timeline */}
-          <div className="bg-surface-container border border-outline rounded-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-outline flex items-center justify-between gap-3">
-              <h3 className="font-display text-base font-extrabold text-on-surface flex items-center gap-2">
-                <Activity className="w-4 h-4 text-accent shrink-0" />
-                <span>Recent Activity</span>
-              </h3>
-              <span className="font-label text-xs text-on-surface-variant tabular-nums">
-                {activityLog.length} logged
-              </span>
-            </div>
-
-            {activityLog.length === 0 ? (
-              <p className="font-body text-xs text-on-surface-variant px-5 py-6">
-                Updates made across sections, notices, faculty, admissions, and access roles appear here.
-              </p>
-            ) : (
-              <div className="divide-y divide-outline/70 max-h-80 overflow-y-auto">
-                {activityLog.slice(0, 10).map((entry) => (
-                  <div
-                    key={entry.id}
-                    className="px-5 py-3 flex flex-col gap-0.5 text-xs hover:bg-surface/60 transition-colors"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-label font-semibold text-primary truncate">
-                        {entry.action}
-                      </span>
-                      <span className="font-label text-[11px] text-on-surface-variant tabular-nums shrink-0">
-                        {formatActivityTime(entry.createdAt)}
-                      </span>
-                    </div>
-                    <span className="font-body text-on-surface-variant line-clamp-1">
-                      {entry.detail}
-                    </span>
-                  </div>
-                ))}
               </div>
             )}
           </div>

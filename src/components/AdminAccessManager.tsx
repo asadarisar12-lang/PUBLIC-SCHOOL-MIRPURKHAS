@@ -1,11 +1,12 @@
 import { FormEvent, useState } from 'react';
-import { ShieldCheck, Trash2, UserCheck, UserPlus, UserX } from 'lucide-react';
+import { ShieldCheck, UserCheck, UserPlus, UserX } from 'lucide-react';
 import {
   ADMIN_ROLE_PRESETS,
   AdminPermission,
   AdminRole,
 } from '../utils/adminAuthHelpers';
 import type { AdminManagedUser } from '../utils/adminApi';
+import { AdminConfirmDelete } from './AdminConfirmButton';
 
 interface AdminAccessManagerProps {
   primaryEmail: string;
@@ -32,7 +33,7 @@ interface AdminAccessManagerProps {
 }
 
 const PERMISSION_LABELS: { key: Exclude<AdminPermission, 'access'>; label: string }[] = [
-  { key: 'sections', label: 'Sections & Media' },
+  { key: 'sections', label: 'Sections & Heritage' },
   { key: 'resources', label: 'Downloads & Subscribers' },
   { key: 'notices', label: 'Notices' },
   { key: 'admissions', label: 'Admissions' },
@@ -108,11 +109,11 @@ export function AdminAccessManager({
       {/* Left: Grant Admin Panel Access Form */}
       <form
         onSubmit={editingUser ? handleSaveEdit : handleCreate}
-        className="lg:col-span-5 bg-surface-container border border-outline rounded-[24px] p-6 flex flex-col gap-4"
+        className="lg:col-span-5 bg-surface-container border border-outline rounded-2xl p-6 flex flex-col gap-4"
       >
         <div className="flex items-center justify-between border-b border-outline pb-3">
-          <h2 className="font-display text-xl font-black uppercase text-on-surface flex items-center gap-2">
-            <UserPlus className="w-5 h-5 text-accent" />
+          <h2 className="font-display text-lg font-extrabold text-on-surface flex items-center gap-2">
+            <UserPlus className="w-4 h-4 text-accent shrink-0" />
             <span>{editingUser ? 'Edit Staff Access' : 'Grant Admin Access'}</span>
           </h2>
           {editingUser && (
@@ -122,7 +123,7 @@ export function AdminAccessManager({
                 setEditingUser(null);
                 setResetPw('');
               }}
-              className="font-label text-xs text-primary font-semibold cursor-pointer"
+              className="font-label text-xs text-primary font-semibold hover:underline cursor-pointer whitespace-nowrap"
             >
               + Add User
             </button>
@@ -130,7 +131,7 @@ export function AdminAccessManager({
         </div>
 
         <label className="flex flex-col gap-1">
-          <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
+          <span className="font-label text-xs text-on-surface-variant font-medium">
             Staff Full Name *
           </span>
           <input
@@ -143,13 +144,13 @@ export function AdminAccessManager({
                 : setName(e.target.value)
             }
             placeholder="e.g., Prof. Muhammad Nawaz"
-            className="px-3.5 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+            className="px-3 py-2 rounded-lg border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
           />
         </label>
 
         {!editingUser ? (
           <label className="flex flex-col gap-1">
-            <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
+            <span className="font-label text-xs text-on-surface-variant font-medium">
               Authorized Gmail Address *
             </span>
             <input
@@ -158,17 +159,17 @@ export function AdminAccessManager({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="colleague@gmail.com"
-              className="px-3.5 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+              className="px-3 py-2 rounded-lg border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
             />
           </label>
         ) : (
-          <div className="rounded-xl bg-surface border border-outline px-3.5 py-2 text-xs font-body text-on-surface-variant">
+          <div className="rounded-lg bg-surface border border-outline px-3 py-2 text-xs font-body text-on-surface-variant">
             Account Gmail: <strong className="text-primary">{editingUser.email}</strong>
           </div>
         )}
 
         <label className="flex flex-col gap-1">
-          <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
+          <span className="font-label text-xs text-on-surface-variant font-medium">
             {editingUser ? 'Set New Password (optional)' : 'Initial Login Password *'}
           </span>
           <input
@@ -180,12 +181,12 @@ export function AdminAccessManager({
               editingUser ? setResetPw(e.target.value) : setPassword(e.target.value)
             }
             placeholder={editingUser ? 'Leave blank to keep existing password' : 'Minimum 6 characters'}
-            className="px-3.5 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+            className="px-3 py-2 rounded-lg border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
           />
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
+          <span className="font-label text-xs text-on-surface-variant font-medium">
             Access Role Preset
           </span>
           <select
@@ -202,30 +203,30 @@ export function AdminAccessManager({
                 handleRoleChange(nextRole);
               }
             }}
-            className="px-3 py-2 rounded-xl border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+            className="w-full px-3 py-2 rounded-lg border border-outline bg-surface font-body text-sm text-on-surface focus:outline-none focus:border-primary"
           >
-            <option value="principal">Principal / Executive (All Content &amp; Media Modules)</option>
-            <option value="academic_editor">Academic Coordinator (Sections, Notices, Events, Depts, Faculty)</option>
-            <option value="admissions_officer">Admissions Desk (Notices, Admissions, Downloads, Inquiries)</option>
-            <option value="staff_editor">Staff &amp; HR Desk (Notices, Faculty, Vacancies, Inquiries)</option>
+            <option value="principal">Principal / Executive</option>
+            <option value="academic_editor">Academic Coordinator</option>
+            <option value="admissions_officer">Admissions Desk</option>
+            <option value="staff_editor">Staff &amp; HR Desk</option>
           </select>
         </label>
 
         <div className="flex flex-col gap-2">
-          <span className="font-label text-[11px] uppercase text-on-surface-variant font-semibold">
+          <span className="font-label text-xs text-on-surface-variant font-medium">
             Allowed Admin Sections
           </span>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             {PERMISSION_LABELS.map((item) => {
               const activeList = editingUser ? editingUser.permissions : permissions;
               const checked = activeList.includes(item.key);
               return (
                 <label
                   key={item.key}
-                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-body cursor-pointer transition-colors ${
+                  className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-xs font-body cursor-pointer transition-colors ${
                     checked
-                      ? 'bg-primary/[0.06] border-primary/40 text-primary font-semibold'
-                      : 'bg-surface border-outline text-on-surface-variant'
+                      ? 'bg-primary/[0.06] border-primary/40 text-primary font-medium'
+                      : 'bg-surface border-outline text-on-surface-variant hover:border-primary/40'
                   }`}
                 >
                   <input
@@ -242,7 +243,7 @@ export function AdminAccessManager({
                       }
                     }}
                   />
-                  <span>{item.label}</span>
+                  <span className="truncate">{item.label}</span>
                 </label>
               );
             })}
@@ -251,116 +252,115 @@ export function AdminAccessManager({
 
         <button
           type="submit"
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-primary text-white py-2.5 px-5 font-label text-xs uppercase tracking-wider font-bold hover:bg-[#163B6B] cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary text-white py-2.5 px-4 font-label text-xs font-semibold hover:bg-[#163B6B] transition-colors cursor-pointer"
         >
-          <ShieldCheck className="w-3.5 h-3.5" />
+          <ShieldCheck className="w-4 h-4 shrink-0" />
           <span>{editingUser ? 'Save Access Rules' : 'Grant Login Access'}</span>
         </button>
       </form>
 
       {/* Right: Authorized Admin Users Directory */}
-      <div className="lg:col-span-7 flex flex-col gap-3">
-        <div className="rounded-[20px] bg-primary text-white p-5 flex items-center justify-between gap-3">
-          <div>
-            <span className="font-label text-[10px] uppercase tracking-widest text-emerald-300 font-bold">
-              Primary Super Admin
+      <div className="lg:col-span-7 flex flex-col gap-4">
+        <div className="rounded-2xl bg-primary text-white p-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <span className="font-label text-[11px] font-semibold text-[#86EFAC]">
+              Primary Super Admin · Full Access
             </span>
-            <h3 className="font-display text-lg font-black mt-0.5">{primaryEmail}</h3>
+            <h3 className="font-display text-lg font-bold mt-0.5 truncate">{primaryEmail}</h3>
             <p className="font-body text-xs text-white/80 mt-0.5">
-              Permanent root administrator with full access to every section and user permissions.
+              Permanent root administrator with access to every module and staff role.
             </p>
           </div>
-          <span className="px-3 py-1 rounded-full bg-white/15 border border-white/20 font-label text-[10.5px] uppercase font-bold whitespace-nowrap">
-            Full Access
-          </span>
         </div>
 
-        <h3 className="font-display text-lg font-extrabold uppercase text-on-surface mt-2">
-          Delegated Staff Accounts ({users.length})
-        </h3>
+        <div className="flex flex-col gap-2">
+          <h3 className="font-display text-lg font-extrabold text-on-surface tabular-nums">
+            Delegated Staff Accounts ({users.length})
+          </h3>
 
-        {users.length === 0 ? (
-          <div className="bg-surface-container border border-outline rounded-[20px] p-8 text-center font-body text-sm text-on-surface-variant">
-            Only the Primary Super Admin currently has access. Add trusted coordinators, admissions
-            officers, or faculty leads using the form on the left—they can log in with their Gmail
-            and assigned password from the top bar.
-          </div>
-        ) : (
-          users.map((u) => (
-            <div
-              key={u.id}
-              className="bg-surface-container border border-outline rounded-[20px] p-4 sm:p-5 flex flex-col gap-3"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-label font-bold uppercase">
-                    <span className={u.active ? 'text-accent' : 'text-[#B3261E]'}>
-                      {u.active ? 'Active Access' : 'Suspended'}
-                    </span>
-                    <span className="text-primary">· {ADMIN_ROLE_PRESETS[u.role].label}</span>
-                  </div>
-                  <h4 className="font-display text-base font-extrabold text-on-surface mt-0.5">
-                    {u.name}
-                  </h4>
-                  <p className="font-body text-xs text-on-surface-variant">{u.email}</p>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onUpdateUser(u.id, { active: !u.active })}
-                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full border text-xs font-label font-semibold cursor-pointer ${
-                      u.active
-                        ? 'bg-surface border-outline text-on-surface hover:border-[#B3261E] hover:text-[#B3261E]'
-                        : 'bg-accent/10 border-accent/30 text-accent'
-                    }`}
-                  >
-                    {u.active ? (
-                      <>
-                        <UserX className="w-3.5 h-3.5" />
-                        <span>Suspend</span>
-                      </>
-                    ) : (
-                      <>
-                        <UserCheck className="w-3.5 h-3.5" />
-                        <span>Activate</span>
-                      </>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingUser(u);
-                      setResetPw('');
-                    }}
-                    className="px-3 py-1.5 rounded-full border border-outline bg-surface text-xs font-label font-semibold text-on-surface hover:border-primary cursor-pointer"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteUser(u.id)}
-                    aria-label={`Revoke access for ${u.email}`}
-                    className="p-2 rounded-full border border-outline bg-surface text-[#B3261E] hover:bg-[#B3261E]/10 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5 pt-2 border-t border-outline/70">
-                {u.permissions.map((perm) => (
-                  <span
-                    key={perm}
-                    className="px-2.5 py-0.5 rounded-full bg-surface border border-outline font-label text-[10.5px] font-semibold text-primary capitalize"
-                  >
-                    {perm}
-                  </span>
-                ))}
-              </div>
+          {users.length === 0 ? (
+            <div className="bg-surface-container border border-outline rounded-2xl p-8 text-center flex flex-col items-center gap-2">
+              <UserPlus className="w-6 h-6 text-on-surface-variant/60" />
+              <p className="font-label text-sm font-semibold text-on-surface">
+                No delegated staff accounts yet
+              </p>
+              <p className="font-body text-xs text-on-surface-variant max-w-md leading-relaxed">
+                Add trusted coordinators, admissions officers, or faculty leads on the left. They
+                can sign in from the top bar using their Gmail and assigned password.
+              </p>
             </div>
-          ))
-        )}
+          ) : (
+            <div className="bg-surface-container border border-outline rounded-2xl divide-y divide-outline/70 overflow-hidden">
+              {users.map((u) => (
+                <div key={u.id} className="p-4 sm:p-5 flex flex-col gap-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] font-label font-semibold">
+                        <span className={u.active ? 'text-accent' : 'text-[#B3261E]'}>
+                          {u.active ? 'Active' : 'Suspended'}
+                        </span>
+                        <span className="text-on-surface-variant" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="text-primary">{ADMIN_ROLE_PRESETS[u.role].label}</span>
+                      </div>
+                      <h4 className="font-display text-base font-bold text-on-surface mt-0.5">
+                        {u.name}
+                      </h4>
+                      <p className="font-body text-xs text-on-surface-variant">{u.email}</p>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onUpdateUser(u.id, { active: !u.active })}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-label font-semibold cursor-pointer whitespace-nowrap ${
+                          u.active
+                            ? 'bg-surface border-outline text-on-surface hover:border-[#B3261E] hover:text-[#B3261E]'
+                            : 'bg-accent/10 border-accent/30 text-accent'
+                        }`}
+                      >
+                        {u.active ? (
+                          <>
+                            <UserX className="w-3.5 h-3.5" />
+                            <span>Suspend</span>
+                          </>
+                        ) : (
+                          <>
+                            <UserCheck className="w-3.5 h-3.5" />
+                            <span>Activate</span>
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingUser(u);
+                          setResetPw('');
+                        }}
+                        className="px-3 py-1.5 rounded-lg border border-outline bg-surface text-xs font-label font-semibold text-on-surface hover:border-primary cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <AdminConfirmDelete
+                        ariaLabel={`Revoke access for ${u.email}`}
+                        confirmLabel="Revoke?"
+                        onConfirm={() => onDeleteUser(u.id)}
+                      />
+                    </div>
+                  </div>
+
+                  <p className="font-body text-xs text-on-surface-variant pt-2 border-t border-outline/60">
+                    Access:{' '}
+                    <span className="text-on-surface font-medium capitalize">
+                      {u.permissions.length > 0 ? u.permissions.join(' · ') : 'None assigned'}
+                    </span>
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import {
   ALL_ADMIN_PERMISSIONS,
@@ -129,12 +131,22 @@ const DEFAULT_STORE: AdminStoreData = {
   activityLog: [],
 };
 
-const DATA_DIR = path.resolve(process.cwd(), '.psm-data');
+const isVercel = Boolean(process.env.VERCEL);
+const DATA_DIR = process.env.PSM_DATA_DIR
+  ? path.resolve(process.env.PSM_DATA_DIR)
+  : isVercel
+    ? path.resolve(os.tmpdir(), '.psm-data')
+    : path.resolve(process.cwd(), '.psm-data');
 const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads');
 const DOCS_DIR = path.resolve(UPLOADS_DIR, 'docs');
 const STORE_PATH = path.resolve(DATA_DIR, 'psm-admin-store.json');
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+if (isVercel && !process.env.SESSION_SECRET) {
+  console.warn(
+    'PSM server: SESSION_SECRET is not set on Vercel; issued login tokens will reset on cold starts.'
+  );
+}
 
 const authAttempts = new Map<string, number[]>();
 
@@ -415,14 +427,22 @@ function requirePermission(permission: AdminPermission) {
   };
 }
 
-async function startServer() {
+function ensureStorageDirs(): void {
+  try {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    fs.mkdirSync(DOCS_DIR, { recursive: true });
+  } catch (err) {
+    console.warn('PSM server: unable to initialize storage directories:', err);
+  }
+}
+
+export function createApp(): express.Express {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '16mb' }));
 
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-  fs.mkdirSync(DOCS_DIR, { recursive: true });
+  ensureStorageDirs();
 
   // Serve real uploaded PDFs safely with strict filename check, containment check, and nosniff headers
   app.get('/uploads/docs/:filename', (req, res) => {
@@ -1436,6 +1456,18 @@ async function startServer() {
     res.json({ inquiries: store.inquiries });
   });
 
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  return app;
+}
+
+export const app = createApp();
+
+async function startServer() {
+  const serverApp = app;
+
   // Frontend serving (Vite dev middleware in development, built dist in production)
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
@@ -1444,22 +1476,33 @@ async function startServer() {
       server: { middlewareMode: true },
       appType: 'spa',
     });
-    app.use(vite.middlewares);
+    serverApp.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
+    serverApp.use(express.static(distDir));
+    serverApp.get('*', (_req, res) => {
       res.sendFile(path.resolve(distDir, 'index.html'));
     });
   }
 
   const port = Number(process.env.PORT || 3000);
-  app.listen(port, '0.0.0.0', () => {
+  serverApp.listen(port, '0.0.0.0', () => {
     console.log(`PSM server running on http://localhost:${port}`);
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+const isDirectExecution = (() => {
+  if (isVercel || !process.argv[1]) return false;
+  try {
+    return path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+
+if (isDirectExecution) {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}
