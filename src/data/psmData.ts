@@ -563,12 +563,7 @@ export const DEFAULT_XCUBATOR_PROJECTS: XcubatorProject[] = [
 export interface FooterConfig {
   schoolName: string;
   tagline: string;
-  nlHeading: string;
-  nlDesc: string;
-  nlEndpoint: string;
   fb: string;
-  ig: string;
-  yt: string;
   web: string;
   copyright: string;
 }
@@ -576,12 +571,7 @@ export interface FooterConfig {
 export const DEFAULT_FOOTER_CONFIG: FooterConfig = {
   schoolName: 'MIR SHER MUHAMMAD KHAN TALPUR PUBLIC SCHOOL',
   tagline: 'Building Knowledge. Shaping Tomorrow.',
-  nlHeading: 'Stay updated with life at PSM.',
-  nlDesc: 'Receive important school announcements, events and institutional updates.',
-  nlEndpoint: '/api/public/newsletter',
-  fb: 'https://www.facebook.com/psmmirpurkhas/',
-  ig: 'https://www.instagram.com/psmmirpurkhas/',
-  yt: 'https://www.youtube.com/results?search_query=Mir+Sher+Muhammad+Khan+Talpur+Public+School+Mirpurkhas',
+  fb: 'https://www.facebook.com/publicSchoolMirpurkhas',
   web: 'https://psm.edu.pk/',
   copyright: '© 2026 Mir Sher Muhammad Khan Talpur Public School, Mirpurkhas. All rights reserved.',
 };

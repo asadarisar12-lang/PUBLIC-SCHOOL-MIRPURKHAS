@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { Clock, Home, Instagram, Phone, X } from 'lucide-react';
+import { Clock, Home, Phone, X } from 'lucide-react';
 import {
   DEFAULT_FOOTER_CONFIG,
   FooterConfig,
@@ -18,81 +18,31 @@ interface FooterProps {
 
 const FOOTER_STORAGE_KEY = 'psm_footer_config';
 
+const LEGACY_FB_URL = 'https://www.facebook.com/psmmirpurkhas/';
+
 export function Footer({ onNavigateSection, onOpenAdmissions, onOpenTeamModal }: FooterProps) {
-  const [config, setConfig] = useState<FooterConfig>(() =>
-    loadFromStorage(FOOTER_STORAGE_KEY, DEFAULT_FOOTER_CONFIG)
-  );
-  const [email, setEmail] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
-    null
-  );
+  const [config, setConfig] = useState<FooterConfig>(() => {
+    const stored = loadFromStorage(FOOTER_STORAGE_KEY, DEFAULT_FOOTER_CONFIG);
+    const resolvedFb =
+      !stored.fb || stored.fb === LEGACY_FB_URL ? DEFAULT_FOOTER_CONFIG.fb : stored.fb;
+    return {
+      schoolName: stored.schoolName || DEFAULT_FOOTER_CONFIG.schoolName,
+      tagline: stored.tagline || DEFAULT_FOOTER_CONFIG.tagline,
+      fb: resolvedFb,
+      web: stored.web || DEFAULT_FOOTER_CONFIG.web,
+      copyright: stored.copyright || DEFAULT_FOOTER_CONFIG.copyright,
+    };
+  });
   const [legalType, setLegalType] = useState<'privacy' | 'terms' | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
   const [draft, setDraft] = useState<FooterConfig>(config);
-
-  const handleSubscribe = async (e: FormEvent) => {
-    e.preventDefault();
-    const trimmed = email.trim();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-    if (!trimmed) {
-      setFeedback({ type: 'error', message: 'Please enter your email address.' });
-      return;
-    }
-    if (!emailRegex.test(trimmed)) {
-      setFeedback({
-        type: 'error',
-        message: 'Please enter a valid email address (e.g., name@domain.com).',
-      });
-      return;
-    }
-
-    setSubmitting(true);
-    setFeedback({ type: 'success', message: 'Subscribing to PSM updates...' });
-
-    const endpoint =
-      !config.nlEndpoint || config.nlEndpoint === '/api/newsletter/subscribe'
-        ? '/api/public/newsletter'
-        : config.nlEndpoint;
-
-    try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ email: trimmed, source: 'psm-footer' }),
-      });
-      if (!res.ok) {
-        const errData = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(errData.error || `Server responded with status ${res.status}`);
-      }
-      setFeedback({
-        type: 'success',
-        message: 'Thank you! Your email is subscribed to PSM announcements.',
-      });
-      setEmail('');
-    } catch {
-      setFeedback({
-        type: 'error',
-        message:
-          'Subscription could not be completed right now. Please try again shortly or call +92 333 2684955.',
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const handleSaveAdmin = (e: FormEvent) => {
     e.preventDefault();
     const cleaned: FooterConfig = {
       schoolName: draft.schoolName.trim() || DEFAULT_FOOTER_CONFIG.schoolName,
       tagline: draft.tagline.trim() || DEFAULT_FOOTER_CONFIG.tagline,
-      nlHeading: draft.nlHeading.trim() || DEFAULT_FOOTER_CONFIG.nlHeading,
-      nlDesc: draft.nlDesc.trim() || DEFAULT_FOOTER_CONFIG.nlDesc,
-      nlEndpoint: draft.nlEndpoint.trim() || DEFAULT_FOOTER_CONFIG.nlEndpoint,
       fb: draft.fb.trim() || DEFAULT_FOOTER_CONFIG.fb,
-      ig: draft.ig.trim() || DEFAULT_FOOTER_CONFIG.ig,
-      yt: draft.yt.trim() || DEFAULT_FOOTER_CONFIG.yt,
       web: draft.web.trim() || DEFAULT_FOOTER_CONFIG.web,
       copyright: draft.copyright.trim() || DEFAULT_FOOTER_CONFIG.copyright,
     };
@@ -110,9 +60,9 @@ export function Footer({ onNavigateSection, onOpenAdmissions, onOpenTeamModal }:
   return (
     <footer id="psm-premium-footer" className="w-full bg-surface px-4 md:px-8 py-8">
       <div className="max-w-[1260px] mx-auto flex flex-col lg:flex-row items-stretch gap-4 md:gap-6">
-        {/* Left Side (~32%): Deep Navy Branding Card */}
+        {/* Left Side (~38%): Deep Navy Branding Card */}
         <div
-          className="relative lg:w-[32%] rounded-[22px] overflow-hidden text-on-primary p-6 md:p-8 flex flex-col justify-between gap-8 shadow-[0_18px_48px_rgba(15,41,74,0.22)]"
+          className="relative lg:w-[38%] rounded-[22px] overflow-hidden text-on-primary p-6 md:p-8 flex flex-col justify-between gap-8 shadow-[0_18px_48px_rgba(15,41,74,0.22)]"
           style={{
             background: 'linear-gradient(155deg, #091A32 0%, #0F294A 55%, #163B6B 100%)',
           }}
@@ -166,39 +116,18 @@ export function Footer({ onNavigateSection, onOpenAdmissions, onOpenTeamModal }:
               Stay Connected!
             </span>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
               <a
                 href={config.fb}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="PSM Official Facebook"
-                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/10 border border-white/15 text-white hover:bg-white hover:text-primary hover:-translate-y-0.5 transition-all duration-300"
+                className="inline-flex items-center gap-2 h-10 px-4 rounded-full bg-white/10 border border-white/15 text-white hover:bg-white hover:text-primary hover:-translate-y-0.5 transition-all duration-300 font-label text-xs font-semibold"
               >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z" />
                 </svg>
-              </a>
-
-              <a
-                href={config.ig}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="PSM Official Instagram"
-                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/10 border border-white/15 text-white hover:bg-white hover:text-primary hover:-translate-y-0.5 transition-all duration-300"
-              >
-                <Instagram className="w-4 h-4" strokeWidth={2} />
-              </a>
-
-              <a
-                href={config.yt}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="PSM Official YouTube"
-                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/10 border border-white/15 text-white hover:bg-white hover:text-primary hover:-translate-y-0.5 transition-all duration-300"
-              >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-                </svg>
+                <span>Facebook</span>
               </a>
 
               <button
@@ -226,11 +155,11 @@ export function Footer({ onNavigateSection, onOpenAdmissions, onOpenTeamModal }:
           </div>
         </div>
 
-        {/* Right Side (~68%): Editorial Container */}
-        <div className="lg:w-[68%] bg-surface-container border border-outline rounded-[22px] p-6 md:p-8 shadow-[0_10px_30px_rgba(13,13,13,0.05)] flex flex-col justify-between gap-8">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+        {/* Right Side (~62%): Editorial Container */}
+        <div className="lg:w-[62%] bg-surface-container border border-outline rounded-[22px] p-6 md:p-8 shadow-[0_10px_30px_rgba(13,13,13,0.05)] flex flex-col justify-between gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 md:gap-12">
             {/* Column 1: Navigation */}
-            <div className="md:col-span-3 flex flex-col gap-4">
+            <div className="flex flex-col gap-4">
               <h3 className="font-display uppercase tracking-tight text-[20px] font-extrabold text-on-surface leading-tight">
                 Navigation
               </h3>
@@ -279,7 +208,7 @@ export function Footer({ onNavigateSection, onOpenAdmissions, onOpenTeamModal }:
             </div>
 
             {/* Column 2: Information */}
-            <div className="md:col-span-3 flex flex-col gap-4">
+            <div className="flex flex-col gap-4">
               <h3 className="font-display uppercase tracking-tight text-[20px] font-extrabold text-on-surface leading-tight">
                 Information
               </h3>
@@ -327,57 +256,6 @@ export function Footer({ onNavigateSection, onOpenAdmissions, onOpenTeamModal }:
               </ul>
             </div>
 
-            {/* Newsletter Card */}
-            <div className="md:col-span-6 flex flex-col justify-end gap-4 bg-surface rounded-[16px] border border-outline p-6">
-              <div className="flex flex-col gap-1.5">
-                <span className="font-display uppercase tracking-tight text-[16px] font-extrabold text-primary">
-                  Stay Connected.
-                </span>
-                <h3 className="font-display text-[22px] sm:text-[24px] font-extrabold leading-tight uppercase text-on-surface">
-                  {config.nlHeading}
-                </h3>
-                <p className="font-body text-body-md text-on-surface-variant text-pretty">
-                  {config.nlDesc}
-                </p>
-              </div>
-
-              <form onSubmit={handleSubscribe} noValidate className="flex flex-col gap-2">
-                <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-2">
-                  <label htmlFor="psm-newsletter-email" className="sr-only">
-                    Email address
-                  </label>
-                  <input
-                    id="psm-newsletter-email"
-                    name="email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Enter your email address"
-                    className="flex-1 min-w-0 px-4 py-2.5 rounded-full border border-outline bg-surface-container font-body text-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary transition-all duration-200"
-                  />
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="inline-flex items-center justify-center bg-primary text-on-primary rounded-full px-6 py-2.5 font-label text-label-lg hover:bg-primary/90 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 shrink-0 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    {submitting ? 'Subscribing...' : 'Subscribe'}
-                  </button>
-                </div>
-                {feedback && (
-                  <p
-                    role="status"
-                    aria-live="polite"
-                    className={`font-body text-[12px] leading-snug font-medium ${
-                      feedback.type === 'success' ? 'text-accent' : 'text-[#B3261E]'
-                    }`}
-                  >
-                    {feedback.message}
-                  </p>
-                )}
-              </form>
-            </div>
           </div>
 
           {/* Bottom Bar */}
@@ -505,7 +383,7 @@ export function Footer({ onNavigateSection, onOpenAdmissions, onOpenTeamModal }:
                   id="ftr-admin-title"
                   className="font-display text-headline-lg-mobile uppercase text-on-surface mt-1"
                 >
-                  Footer &amp; Newsletter Settings
+                  Footer Settings
                 </h3>
               </div>
               <button
@@ -549,46 +427,6 @@ export function Footer({ onNavigateSection, onOpenAdmissions, onOpenTeamModal }:
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="flex flex-col gap-1">
                   <span className="font-label text-label-sm uppercase text-on-surface-variant">
-                    Newsletter Heading
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    value={draft.nlHeading}
-                    onChange={(e) => setDraft({ ...draft, nlHeading: e.target.value })}
-                    className="px-3 py-2 rounded-[10px] border border-outline bg-surface text-body-md text-on-surface"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm uppercase text-on-surface-variant">
-                    Newsletter Backend Endpoint
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    value={draft.nlEndpoint}
-                    onChange={(e) => setDraft({ ...draft, nlEndpoint: e.target.value })}
-                    className="px-3 py-2 rounded-[10px] border border-outline bg-surface text-body-md text-on-surface"
-                  />
-                </label>
-              </div>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm uppercase text-on-surface-variant">
-                  Newsletter Description
-                </span>
-                <input
-                  type="text"
-                  required
-                  value={draft.nlDesc}
-                  onChange={(e) => setDraft({ ...draft, nlDesc: e.target.value })}
-                  className="px-3 py-2 rounded-[10px] border border-outline bg-surface text-body-md text-on-surface"
-                />
-              </label>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm uppercase text-on-surface-variant">
                     Facebook URL
                   </span>
                   <input
@@ -596,30 +434,6 @@ export function Footer({ onNavigateSection, onOpenAdmissions, onOpenTeamModal }:
                     required
                     value={draft.fb}
                     onChange={(e) => setDraft({ ...draft, fb: e.target.value })}
-                    className="px-3 py-2 rounded-[10px] border border-outline bg-surface text-body-md text-on-surface"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm uppercase text-on-surface-variant">
-                    Instagram URL
-                  </span>
-                  <input
-                    type="url"
-                    required
-                    value={draft.ig}
-                    onChange={(e) => setDraft({ ...draft, ig: e.target.value })}
-                    className="px-3 py-2 rounded-[10px] border border-outline bg-surface text-body-md text-on-surface"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm uppercase text-on-surface-variant">
-                    YouTube URL
-                  </span>
-                  <input
-                    type="url"
-                    required
-                    value={draft.yt}
-                    onChange={(e) => setDraft({ ...draft, yt: e.target.value })}
                     className="px-3 py-2 rounded-[10px] border border-outline bg-surface text-body-md text-on-surface"
                   />
                 </label>
