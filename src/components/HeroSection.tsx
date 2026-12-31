@@ -89,9 +89,18 @@ export function HeroSection({
       <div className="w-full max-w-[1260px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         {/* Left-Hand Column: Main PSM Homepage Hero */}
         <section aria-label="Main PSM Homepage Hero" className="lg:col-span-6 flex flex-col items-start gap-6 hero-entrance">
-          <span className="font-label text-label-sm uppercase text-on-surface-variant">
-            {kicker}
-          </span>
+          <div className="flex flex-col items-start gap-2.5">
+            <p className="psm-school-title font-display text-[20px] sm:text-[23px] md:text-[26px] xl:text-[28px] font-black uppercase leading-[1.14] tracking-[-0.4px] text-balance">
+              Mir Sher Muhammad Khan Talpur Public School, Mirpurkhas
+            </p>
+            <div
+              aria-hidden="true"
+              className="psm-school-accent h-[3.5px] w-32 rounded-full"
+            />
+            <span className="font-label text-label-sm uppercase text-on-surface-variant pt-0.5">
+              {kicker}
+            </span>
+          </div>
 
           <h1 className="font-display text-display-xl-mobile md:text-[42px] xl:text-[52px] font-black leading-[1.02] tracking-[-1.2px] uppercase text-on-surface text-balance">
             {headline}
@@ -150,7 +159,7 @@ export function HeroSection({
                     className="h-36 sm:h-44 lg:h-52 rounded-[22px] overflow-hidden bg-surface-variant shrink-0 cursor-zoom-in block w-full"
                     aria-label={`Enlarge ${photo.alt}`}
                   >
-                    <ResilientImage src={photo.src} alt={photo.alt} className="w-full h-full object-cover" />
+                    <ResilientImage src={photo.src} alt={photo.alt} className="w-full h-full object-cover object-[center_28%]" />
                   </button>
                 ))}
               </div>
@@ -167,7 +176,7 @@ export function HeroSection({
                     className="h-36 sm:h-44 lg:h-52 rounded-[22px] overflow-hidden bg-surface-variant shrink-0 cursor-zoom-in block w-full"
                     aria-label={`Enlarge ${photo.alt}`}
                   >
-                    <ResilientImage src={photo.src} alt={photo.alt} className="w-full h-full object-cover" />
+                    <ResilientImage src={photo.src} alt={photo.alt} className="w-full h-full object-cover object-[center_28%]" />
                   </button>
                 ))}
               </div>
@@ -184,7 +193,7 @@ export function HeroSection({
                     className="h-36 sm:h-44 lg:h-52 rounded-[22px] overflow-hidden bg-surface-variant shrink-0 cursor-zoom-in block w-full"
                     aria-label={`Enlarge ${photo.alt}`}
                   >
-                    <ResilientImage src={photo.src} alt={photo.alt} className="w-full h-full object-cover" />
+                    <ResilientImage src={photo.src} alt={photo.alt} className="w-full h-full object-cover object-[center_28%]" />
                   </button>
                 ))}
               </div>

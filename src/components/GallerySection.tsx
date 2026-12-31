@@ -201,7 +201,7 @@ export function GallerySection({
                       onOpenGalleryLightbox(items, originalIndex);
                     }
                   }}
-                  className="w-48 h-64 sm:w-64 sm:h-[22rem] flex-shrink-0 rounded-2xl overflow-hidden bg-surface-variant select-none cursor-zoom-in"
+                  className="w-64 h-80 sm:w-80 sm:h-[27rem] lg:w-[24rem] lg:h-[30rem] flex-shrink-0 rounded-2xl overflow-hidden bg-surface-variant select-none cursor-zoom-in"
                 >
                   <ResilientImage
                     src={item.src}

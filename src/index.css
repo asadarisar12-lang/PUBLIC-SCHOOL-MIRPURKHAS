@@ -193,6 +193,81 @@ html {
   animation: psmLineGrow 850ms var(--psm-ease) 150ms both;
 }
 
+@keyframes psmSchoolTitleIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.96);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes psmSchoolTitleShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes psmSchoolTitleFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes psmAccentPulse {
+  0%,
+  100% {
+    transform: scaleX(0.75);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scaleX(1.15);
+    opacity: 1;
+  }
+}
+
+.psm-school-title {
+  background: linear-gradient(
+    90deg,
+    #0F294A 0%,
+    #1D4ED8 25%,
+    #0E7C47 50%,
+    #1D4ED8 75%,
+    #0F294A 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  will-change: transform, background-position;
+  animation:
+    psmSchoolTitleIn 750ms var(--psm-ease) 40ms both,
+    psmSchoolTitleShimmer 3.2s linear 40ms infinite,
+    psmSchoolTitleFloat 3.6s ease-in-out 790ms infinite;
+}
+
+.psm-school-accent {
+  background: linear-gradient(90deg, #0F294A 0%, #1D4ED8 35%, #0E7C47 68%, #0F294A 100%);
+  background-size: 220% 100%;
+  transform-origin: left center;
+  will-change: transform, background-position;
+  animation:
+    psmLineGrow 650ms var(--psm-ease) 180ms both,
+    admBarShimmer 2.8s linear 200ms infinite,
+    psmAccentPulse 3.8s ease-in-out 850ms infinite;
+}
+
 /* Homepage 3-Column Vertical Marquee */
 @keyframes marqueeDown {
   0% {
@@ -1281,8 +1356,14 @@ html {
   .psm-pin-pulse,
   .psm-spotlight-in,
   .psm-faculty-card-in,
-  .psm-fac-orb {
+  .psm-fac-orb,
+  .psm-school-title,
+  .psm-school-accent {
     animation: none !important;
+  }
+  .psm-school-title {
+    color: #0F294A !important;
+    background: none !important;
   }
   .footer-nav-link::after,
   .ios-spring-pill,

@@ -1,41 +1,78 @@
-import hostelCampusImg from '../assets/images/psm_hostel_campus_1798127770180.jpg';
-import libraryStudyImg from '../assets/images/psm_sindh_library_1798127785172.jpg';
-import roboticsLabImg from '../assets/images/psm_sindh_robotics_lab_1798127785438.jpg';
-import sportsGroundImg from '../assets/images/psm_sports_ground_1798127786915.jpg';
-import studentCouncilImg from '../assets/images/psm_student_council_1798202527294.jpg';
-import educationalTourImg from '../assets/images/psm_educational_tour_1798202526193.jpg';
-import olympiadCompetitionImg from '../assets/images/psm_olympiad_competition_1798202526946.jpg';
-import annualEventsImg from '../assets/images/psm_annual_events_cropped.jpg';
-import healthWellbeingImg from '../assets/images/psm_health_wellbeing_1798202528642.jpg';
-import schoolHousesImg from '../assets/images/psm_school_houses_1798202527776.jpg';
+import maingateImg from '../assets/images/campus/maingate.jpg';
+import academicBlock1Img from '../assets/images/campus/academic_block_1.jpg';
+import academicBlock2Img from '../assets/images/campus/academic_block_2.jpg';
+import campusAwardsImg from '../assets/images/campus/campus_awards.jpg';
+import studySeminarImg from '../assets/images/campus/study_seminar.jpg';
+import innovationLabImg from '../assets/images/campus/innovation_lab.jpg';
+import aiWorkshopImg from '../assets/images/campus/ai_workshop.jpg';
+import sportsDivisionImg from '../assets/images/campus/sports_division.jpg';
+import studentCouncilImg from '../assets/images/campus/student_council.jpg';
+import industrialVisitImg from '../assets/images/campus/industrial_visit.jpg';
+import huaweiIctImg from '../assets/images/campus/huawei_ict.jpg';
+import steamExhibitionImg from '../assets/images/campus/steam_exhibition.jpg';
+import fitnessDrillsImg from '../assets/images/campus/fitness_drills.jpg';
+import parkarianHousesImg from '../assets/images/campus/parkarian_houses.jpg';
+import admissionsMentoringImg from '../assets/images/campus/admissions_mentoring.jpg';
+import facultyCollabImg from '../assets/images/campus/faculty_collab.jpg';
 import psmSchoolCrestImg from '../assets/images/psm_official_logo.png';
 import psmPrincipalImg from '../assets/images/psm_principal_cropped.jpg';
+import deptArtImg from '../assets/images/departments/art.jpg';
+import deptBiologyImg from '../assets/images/departments/biology.jpg';
+import deptChemistryImg from '../assets/images/departments/chemistry.jpg';
+import deptComputerScienceImg from '../assets/images/departments/computer_science.jpg';
+import deptEnglishImg from '../assets/images/departments/english.jpg';
+import deptEthicsImg from '../assets/images/departments/ethics.jpg';
+import deptIslamiyatImg from '../assets/images/departments/islamiyat.jpg';
+import deptMathematicsImg from '../assets/images/departments/mathematics.jpg';
+import deptPakistanStudiesImg from '../assets/images/departments/pakistan_studies.jpg';
+import deptPhysicalEdImg from '../assets/images/departments/physical_education.jpg';
+import deptPhysicsImg from '../assets/images/departments/physics.jpg';
+import deptScienceImg from '../assets/images/departments/science.jpg';
+import deptSindhiImg from '../assets/images/departments/sindhi.jpg';
+import deptUrduImg from '../assets/images/departments/urdu.jpg';
+
+export const PSM_DEPARTMENT_PHOTOS = {
+  mathematics: deptMathematicsImg,
+  physics: deptPhysicsImg,
+  chemistry: deptChemistryImg,
+  computerScience: deptComputerScienceImg,
+  physicalEducation: deptPhysicalEdImg,
+  biology: deptBiologyImg,
+  english: deptEnglishImg,
+  sindhi: deptSindhiImg,
+  urdu: deptUrduImg,
+  art: deptArtImg,
+  ethics: deptEthicsImg,
+  islamiyat: deptIslamiyatImg,
+  pakistanStudies: deptPakistanStudiesImg,
+  science: deptScienceImg,
+} as const;
 
 export const PSM_CAMPUS_PHOTOS = {
-  hostel: hostelCampusImg,
-  library: libraryStudyImg,
-  roboticsLab: roboticsLabImg,
-  sportsGround: sportsGroundImg,
+  hostel: campusAwardsImg,
+  library: studySeminarImg,
+  roboticsLab: innovationLabImg,
+  sportsGround: sportsDivisionImg,
   studentCouncil: studentCouncilImg,
-  educationalTour: educationalTourImg,
-  olympiad: olympiadCompetitionImg,
-  annualEvents: annualEventsImg,
-  healthWellbeing: healthWellbeingImg,
-  schoolHouses: schoolHousesImg,
+  educationalTour: industrialVisitImg,
+  olympiad: huaweiIctImg,
+  annualEvents: steamExhibitionImg,
+  healthWellbeing: fitnessDrillsImg,
+  schoolHouses: parkarianHousesImg,
   principal: psmPrincipalImg,
 } as const;
 
 export const PSM_IMAGES = {
   logo: psmSchoolCrestImg,
-  maingate: schoolHousesImg,
-  incubation: studentCouncilImg,
-  academic1: schoolHousesImg,
-  visit: annualEventsImg,
-  huawei: olympiadCompetitionImg,
-  academic2: educationalTourImg,
-  admissions: hostelCampusImg,
-  schoolActivity: schoolHousesImg,
-  studentsCampus: healthWellbeingImg,
+  maingate: maingateImg,
+  incubation: aiWorkshopImg,
+  academic1: academicBlock1Img,
+  visit: steamExhibitionImg,
+  huawei: huaweiIctImg,
+  academic2: academicBlock2Img,
+  admissions: admissionsMentoringImg,
+  schoolActivity: facultyCollabImg,
+  studentsCampus: fitnessDrillsImg,
 } as const;
 
 export interface AdmissionsConfig {
@@ -153,6 +190,7 @@ export interface Department {
   desc: string;
   scope: string;
   img: string;
+  imgPosition?: string;
   published: boolean;
 }
 
@@ -162,7 +200,8 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     name: 'Mathematics',
     desc: 'Quantitative reasoning, algebra, geometry, and analytical problem solving.',
     scope: 'Offered across Primary, Elementary, Secondary, and Higher Secondary levels under BISE Mirpurkhas and AKU-EB.',
-    img: PSM_IMAGES.academic1,
+    img: PSM_DEPARTMENT_PHOTOS.mathematics,
+    imgPosition: 'object-[center_20%]',
     published: true,
   },
   {
@@ -170,7 +209,8 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     name: 'Physics',
     desc: 'Mechanics, optics, electricity, and experimental laboratory inquiry.',
     scope: 'Core science discipline for Secondary and Higher Secondary (Pre-Medical & Pre-Engineering) students.',
-    img: PSM_IMAGES.visit,
+    img: PSM_DEPARTMENT_PHOTOS.physics,
+    imgPosition: 'object-[center_45%]',
     published: true,
   },
   {
@@ -178,7 +218,8 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     name: 'Chemistry',
     desc: 'Chemical principles, analytical reactions, and practical lab investigation.',
     scope: 'Core science discipline for Secondary and Higher Secondary pathways with dedicated laboratory sessions.',
-    img: PSM_IMAGES.academic2,
+    img: PSM_DEPARTMENT_PHOTOS.chemistry,
+    imgPosition: 'object-[center_35%]',
     published: true,
   },
   {
@@ -186,7 +227,8 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     name: 'Computer Science & IT',
     desc: 'Programming, digital literacy, networking, and Huawei ICT readiness.',
     scope: 'Includes modern computer laboratories, coding, AI concepts, and Xcubator technology initiatives.',
-    img: PSM_IMAGES.huawei,
+    img: PSM_DEPARTMENT_PHOTOS.computerScience,
+    imgPosition: 'object-[center_58%]',
     published: true,
   },
   {
@@ -194,7 +236,8 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     name: 'Physical Education, Health & Sports Science',
     desc: 'Athletic discipline, teamwork, physical fitness, and campus sports.',
     scope: 'Supports inter-house athletics, cricket, and holistic student health across all grades.',
-    img: PSM_IMAGES.maingate,
+    img: PSM_DEPARTMENT_PHOTOS.physicalEducation,
+    imgPosition: 'object-[center_58%]',
     published: true,
   },
   {
@@ -202,7 +245,8 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     name: 'Biology',
     desc: 'Life sciences, cellular biology, ecology, and pre-medical foundations.',
     scope: 'Essential science pathway for Secondary and Higher Secondary Pre-Medical cohorts.',
-    img: PSM_IMAGES.academic2,
+    img: PSM_DEPARTMENT_PHOTOS.biology,
+    imgPosition: 'object-[center_30%]',
     published: true,
   },
   {
@@ -210,7 +254,8 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     name: 'English',
     desc: 'Academic writing, literature, comprehension, and effective communication.',
     scope: 'Compulsory language and communication curriculum from Prep through Class XII.',
-    img: PSM_IMAGES.incubation,
+    img: PSM_DEPARTMENT_PHOTOS.english,
+    imgPosition: 'object-[center_58%]',
     published: true,
   },
   {
@@ -218,7 +263,8 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     name: 'Sindhi',
     desc: 'Regional language proficiency, classical literature, and cultural heritage.',
     scope: 'Preserves linguistic fluency and literary appreciation across school stages.',
-    img: PSM_IMAGES.maingate,
+    img: PSM_DEPARTMENT_PHOTOS.sindhi,
+    imgPosition: 'object-[center_30%]',
     published: true,
   },
   {
@@ -226,7 +272,8 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     name: 'Urdu',
     desc: 'National language mastery, prose, poetry, and expressive composition.',
     scope: 'Compulsory language study supporting literary and communicative competence.',
-    img: PSM_IMAGES.academic1,
+    img: PSM_DEPARTMENT_PHOTOS.urdu,
+    imgPosition: 'object-[center_6%]',
     published: true,
   },
   {
@@ -234,7 +281,8 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     name: 'Art',
     desc: 'Visual expression, design thinking, and creative studio practice.',
     scope: 'Integrated into STREAM initiatives and annual student exhibitions.',
-    img: PSM_IMAGES.visit,
+    img: PSM_DEPARTMENT_PHOTOS.art,
+    imgPosition: 'object-[center_48%]',
     published: true,
   },
   {
@@ -242,7 +290,8 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     name: 'Ethics',
     desc: 'Moral reasoning, civic responsibility, and respectful community living.',
     scope: 'Guides character formation and inclusive values in alignment with PSM core principles.',
-    img: PSM_IMAGES.admissions,
+    img: PSM_DEPARTMENT_PHOTOS.ethics,
+    imgPosition: 'object-[center_22%]',
     published: true,
   },
   {
@@ -250,7 +299,8 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     name: 'Islamiyat',
     desc: 'Islamic studies, ethical teachings, and character development.',
     scope: 'Core curriculum fostering spiritual awareness and moral integrity.',
-    img: PSM_IMAGES.academic1,
+    img: PSM_DEPARTMENT_PHOTOS.islamiyat,
+    imgPosition: 'object-[center_32%]',
     published: true,
   },
   {
@@ -258,7 +308,8 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     name: 'Pakistan Studies',
     desc: 'National history, geography, constitutional awareness, and civics.',
     scope: 'Compulsory humanities study for Secondary and Higher Secondary cohorts.',
-    img: PSM_IMAGES.maingate,
+    img: PSM_DEPARTMENT_PHOTOS.pakistanStudies,
+    imgPosition: 'object-[center_28%]',
     published: true,
   },
   {
@@ -266,7 +317,8 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     name: 'Science',
     desc: 'Integrated scientific inquiry for Primary and Elementary learners.',
     scope: 'Builds observation, experimentation, and curiosity before specialized IX–XII sciences.',
-    img: PSM_IMAGES.incubation,
+    img: PSM_DEPARTMENT_PHOTOS.science,
+    imgPosition: 'object-[center_40%]',
     published: true,
   },
 ];
@@ -306,32 +358,35 @@ export interface GalleryItem {
 }
 
 export const HERO_GALLERY_ITEMS: GalleryItem[] = [
-  { src: PSM_IMAGES.maingate, caption: 'PSM Main Entrance — Mir Sher Muhammad Khan Talpur Public School, Mirpurkhas' },
-  { src: PSM_CAMPUS_PHOTOS.hostel, caption: 'PSM Residential Hostels — Historic Campus Architecture' },
-  { src: PSM_IMAGES.academic1, caption: 'PSM Academic Block — Mirpurkhas' },
-  { src: PSM_CAMPUS_PHOTOS.library, caption: 'PSM Central Library & Quiet Reading Hall' },
-  { src: PSM_IMAGES.academic2, caption: 'PSM Campus Gardens & Academic Wing' },
-  { src: PSM_CAMPUS_PHOTOS.roboticsLab, caption: 'PSM AI, Coding & Robotics Incubation Lab' },
-  { src: PSM_IMAGES.incubation, caption: 'PSM Xcubator & STEAM Incubation Activities' },
-  { src: PSM_CAMPUS_PHOTOS.sportsGround, caption: 'PSM Cricket & Athletics Sports Grounds' },
-  { src: PSM_IMAGES.huawei, caption: 'PSM Students at Huawei ICT Competition' },
-  { src: PSM_IMAGES.visit, caption: 'PSM STREAM Education Exhibition & Leadership Visit' },
-  { src: PSM_IMAGES.admissions, caption: 'PSM Admissions & Campus Life' },
+  { src: PSM_IMAGES.maingate, caption: 'PSM Main Gate — Mir Sher Muhammad Khan Talpur Public School, Mirpurkhas' },
+  { src: PSM_IMAGES.academic1, caption: 'PSM Academic Block 1 & Blooming Gardens — Mirpurkhas' },
+  { src: PSM_IMAGES.academic2, caption: 'PSM Academic Block 2 — Campus Architecture' },
+  { src: PSM_CAMPUS_PHOTOS.roboticsLab, caption: 'PSM Xcubator AI, Coding & Innovation Lab' },
+  { src: PSM_IMAGES.incubation, caption: 'Educators & Mentors — AI Project Workshop at Xcubator' },
+  { src: PSM_CAMPUS_PHOTOS.library, caption: 'PSM Seminar & Collaborative Study Session' },
+  { src: PSM_CAMPUS_PHOTOS.studentCouncil, caption: 'PSM Student Council & Leadership Session' },
+  { src: PSM_CAMPUS_PHOTOS.sportsGround, caption: 'Mirpurkhas Division — Govt of Sindh Sports Championship' },
+  { src: PSM_CAMPUS_PHOTOS.schoolHouses, caption: 'PSM Parkarian House Jerseys & Prefects' },
+  { src: PSM_IMAGES.huawei, caption: 'PSM Students at Huawei ICT Competition 2025–2026 Pakistan' },
+  { src: PSM_IMAGES.visit, caption: 'PSM STEAM Education Exhibition & Leadership Visit' },
+  { src: PSM_CAMPUS_PHOTOS.hostel, caption: 'PSM Campus Grounds & Tournament Awards Ceremony' },
+  { src: PSM_CAMPUS_PHOTOS.healthWellbeing, caption: 'PSM Outdoor Physical Training & Martial Arts Drills' },
+  { src: PSM_IMAGES.admissions, caption: 'PSM Student Academic Mentoring & Guidance' },
 ];
 
 export const SL_GALLERY_ITEMS: GalleryItem[] = [
-  { src: PSM_CAMPUS_PHOTOS.sportsGround, caption: 'PSM Cricket & Inter-House Athletics Ground', cat: 'Sports' },
-  { src: PSM_CAMPUS_PHOTOS.hostel, caption: 'PSM Residential Hostels & Evening Campus Life', cat: 'Hostel Life' },
-  { src: PSM_CAMPUS_PHOTOS.library, caption: 'PSM Central Library & Study Hall', cat: 'Educational Activities' },
-  { src: PSM_CAMPUS_PHOTOS.roboticsLab, caption: 'PSM AI, Coding & Robotics Lab Sessions', cat: 'Student Projects' },
-  { src: PSM_IMAGES.schoolActivity, caption: 'PSM Student Activities & Campus Engagement', cat: 'School Events' },
-  { src: PSM_IMAGES.studentsCampus, caption: 'PSM Students on Campus — Mirpurkhas', cat: 'Sports' },
-  { src: PSM_IMAGES.visit, caption: 'PSM STREAM Education Exhibition & Student Projects', cat: 'Student Projects' },
-  { src: PSM_IMAGES.incubation, caption: 'PSM Collaborative Learning & Workshops', cat: 'Educational Activities' },
-  { src: PSM_IMAGES.huawei, caption: 'PSM ICT Competition & Olympiad Cohort', cat: 'Competitions' },
-  { src: PSM_IMAGES.academic1, caption: 'PSM Main Academic Campus', cat: 'Cultural Activities' },
+  { src: PSM_CAMPUS_PHOTOS.sportsGround, caption: 'Mirpurkhas Division Sports Championship — Blue Turf', cat: 'Sports' },
+  { src: PSM_CAMPUS_PHOTOS.hostel, caption: 'PSM Campus Courtyard & Trophy Ceremony', cat: 'Hostel Life' },
+  { src: PSM_CAMPUS_PHOTOS.library, caption: 'PSM Collaborative Study & Research Seminar', cat: 'Educational Activities' },
+  { src: PSM_CAMPUS_PHOTOS.roboticsLab, caption: 'PSM Xcubator AI & Innovation Lab Sessions', cat: 'Student Projects' },
+  { src: PSM_IMAGES.schoolActivity, caption: 'PSM Faculty & Student Project Collaboration', cat: 'School Events' },
+  { src: PSM_IMAGES.studentsCampus, caption: 'PSM Outdoor Fitness & Martial Arts Training', cat: 'Sports' },
+  { src: PSM_IMAGES.visit, caption: 'PSM STEAM Exhibition & Student Models', cat: 'Student Projects' },
+  { src: PSM_IMAGES.incubation, caption: 'PSM Xcubator AI Project Workshop', cat: 'Educational Activities' },
+  { src: PSM_IMAGES.huawei, caption: 'PSM Cohort — Huawei ICT Competition 2025–2026', cat: 'Competitions' },
+  { src: PSM_CAMPUS_PHOTOS.schoolHouses, caption: 'PSM Parkarian Four House Jerseys & Prefects', cat: 'Cultural Activities' },
   { src: PSM_IMAGES.maingate, caption: 'Mir Sher Muhammad Khan Talpur Public School Main Gate', cat: 'Hostel Life' },
-  { src: PSM_IMAGES.academic2, caption: 'PSM Campus Grounds & Student Environment', cat: 'Educational Tours' },
+  { src: PSM_CAMPUS_PHOTOS.educationalTour, caption: 'PSM Guided Educational & Industrial Study Tour', cat: 'Educational Tours' },
 ];
 
 export interface StudentLifeCategory {

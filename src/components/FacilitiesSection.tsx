@@ -179,7 +179,7 @@ export function FacilitiesSection({
                     <ResilientImage
                       src={facility.img}
                       alt={`${facility.title} — Mir Sher Muhammad Khan Talpur Public School`}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover object-[center_24%]"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#091A32]/75 via-[#091A32]/10 to-transparent pointer-events-none" />
                     <div className="absolute left-4 right-4 bottom-3.5 flex items-end justify-between gap-2">

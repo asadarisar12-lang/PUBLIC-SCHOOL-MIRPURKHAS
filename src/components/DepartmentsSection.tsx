@@ -71,7 +71,7 @@ export function DepartmentsSection({
                 <ResilientImage
                   src={selectedDept.img}
                   alt={selectedDept.name}
-                  className="w-full h-full object-cover"
+                  className={`w-full h-full object-cover ${selectedDept.imgPosition || 'object-center'}`}
                 />
               </button>
             </div>
@@ -231,13 +231,13 @@ export function DepartmentsSection({
                     }}
                     className="group w-full h-full text-left bg-surface-container border border-outline hover:border-[#1D4ED8]/60 rounded-[24px] overflow-hidden shadow-[0_10px_28px_-18px_rgba(15,41,74,0.14)] hover:shadow-[0_22px_48px_-16px_rgba(15,41,74,0.22)] hover:-translate-y-1.5 transition-all duration-400 flex flex-col cursor-pointer"
                   >
-                    <div className="psm-img-zoom relative h-40 w-full overflow-hidden bg-surface-variant">
+                    <div className="psm-img-zoom relative h-44 w-full overflow-hidden bg-surface-variant">
                       <ResilientImage
                         src={dept.img}
                         alt={dept.name}
-                        className="w-full h-full object-cover"
+                        className={`w-full h-full object-cover ${dept.imgPosition || 'object-center'}`}
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#091A32]/70 via-transparent to-transparent pointer-events-none" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#091A32]/55 via-transparent to-transparent pointer-events-none" />
                       <span className="absolute left-3.5 bottom-3 inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#091A32]/80 backdrop-blur-sm border border-white/15 font-label text-[10px] uppercase tracking-[0.8px] text-white font-semibold tabular-nums">
                         Dept. {String(idx + 1).padStart(2, '0')}
                       </span>

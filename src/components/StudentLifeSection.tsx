@@ -79,12 +79,16 @@ const PILLAR_HEIGHT_MAP: Record<string, string> = {
 };
 
 const PILLAR_POSITION_MAP: Record<string, string> = {
-  'student-council': 'object-[center_28%]',
+  'sports-athletics': 'object-[center_22%]',
+  'clubs-societies': 'object-[center_35%]',
+  'student-council': 'object-[center_30%]',
+  'hostel-life': 'object-[center_22%]',
+  'library-reading': 'object-[center_28%]',
   'educational-tours': 'object-[center_28%]',
-  'competitions-olympiads': 'object-[center_25%]',
-  'events-celebrations': 'object-[center_35%]',
-  'health-wellbeing': 'object-[center_32%]',
-  'school-houses': 'object-[center_40%]',
+  'competitions-olympiads': 'object-[center_30%]',
+  'events-celebrations': 'object-[center_22%]',
+  'health-wellbeing': 'object-[center_38%]',
+  'school-houses': 'object-[center_18%]',
 };
 
 export function StudentLifeSection({

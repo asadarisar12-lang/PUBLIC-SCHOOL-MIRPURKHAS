@@ -7,7 +7,7 @@ import {
   Cpu,
   Lightbulb,
 } from 'lucide-react';
-import { PSM_CAMPUS_PHOTOS } from '../data/psmData';
+import { PSM_CAMPUS_PHOTOS, PSM_IMAGES } from '../data/psmData';
 import { ResilientImage } from './ResilientImage';
 import { AnimatedStat, ScrollReveal } from './ScrollReveal';
 
@@ -92,37 +92,37 @@ const PROCESS_STEPS = [
 const ENVIRONMENT_TILES = [
   {
     src: PSM_CAMPUS_PHOTOS.roboticsLab,
-    caption: 'Robotics, 3D Printing & Engineering Lab',
-    label: 'Robotics Lab',
-    pos: 'object-center',
+    caption: 'AI, Coding & Xcubator Innovation Lab',
+    label: 'Innovation Lab',
+    pos: 'object-[center_35%]',
   },
   {
     src: PSM_CAMPUS_PHOTOS.olympiad,
-    caption: 'Computer Programming & ICT Competition Prep',
+    caption: 'Huawei ICT Competition 2025–2026 Pakistan Cohort',
     label: 'Coding & ICT',
-    pos: 'object-[center_25%]',
+    pos: 'object-[center_30%]',
   },
   {
     src: PSM_CAMPUS_PHOTOS.annualEvents,
-    caption: 'Robotics & STREAM Exhibition Showcase',
-    label: 'STREAM Showcase',
-    pos: 'object-[center_35%]',
+    caption: 'STEAM Exhibition & Leadership Showcase',
+    label: 'STEAM Showcase',
+    pos: 'object-[center_22%]',
   },
   {
     src: PSM_CAMPUS_PHOTOS.studentCouncil,
     caption: 'Team Collaboration & Student Leadership',
     label: 'Team Collaboration',
-    pos: 'object-[center_25%]',
+    pos: 'object-[center_30%]',
   },
   {
     src: PSM_CAMPUS_PHOTOS.library,
-    caption: 'Research, Reading & Concept Planning',
-    label: 'Research & Reading',
-    pos: 'object-center',
+    caption: 'Research, Seminar & Concept Planning',
+    label: 'Research & Seminar',
+    pos: 'object-[center_28%]',
   },
   {
-    src: PSM_CAMPUS_PHOTOS.schoolHouses,
-    caption: 'PSM Main Campus & Innovation Wing',
+    src: PSM_IMAGES.maingate,
+    caption: 'Mir Sher Muhammad Khan Talpur Public School Main Gate',
     label: 'PSM Campus',
     pos: 'object-[center_40%]',
   },

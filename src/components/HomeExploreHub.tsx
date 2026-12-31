@@ -56,7 +56,13 @@ export function HomeExploreHub({ onNavigateSection, liveExplore }: HomeExploreHu
                   <ResilientImage
                     src={page.img}
                     alt={page.title}
-                    className="w-full h-full object-cover"
+                    className={`w-full h-full object-cover ${
+                      page.id === 'heritage-section' || page.id === 'campus-facilities-section' || page.id === 'student-life-section'
+                        ? 'object-[center_22%]'
+                        : page.id === 'about-psm-section'
+                          ? 'object-[center_28%]'
+                          : 'object-[center_30%]'
+                    }`}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#091A32]/65 via-[#091A32]/10 to-transparent pointer-events-none" />
                   <span className="absolute left-3 bottom-2.5 inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#091A32]/80 backdrop-blur-sm border border-white/15 font-label text-[9.5px] uppercase tracking-[0.8px] text-white font-semibold">
